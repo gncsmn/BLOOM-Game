@@ -1121,3 +1121,28 @@ save();
   };
 
 })();
+
+// BLOOM — Dinamik koleksiyon kapağı
+
+const originalRenderHome = renderHome;
+
+renderHome = function() {
+
+  originalRenderHome();
+
+  const first = (map - 1) * 50 + 1;
+  const last = map * 50;
+
+  const currentLevel = Math.min(
+    last,
+    Math.max(first, state.unlocked)
+  );
+
+  const cover = $("collection-cover");
+
+  cover.style.backgroundImage =
+    `url("${imagePath(currentLevel)}"), url("map.jpg")`;
+
+};
+
+renderHome();
