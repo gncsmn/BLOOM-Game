@@ -1073,3 +1073,333 @@ h2 {
 body:has(#bloom-welcome) {
   overflow: hidden;
 }
+
+/* BLOOM — Royal Art Collection */
+
+:root {
+  --bg: #160d24;
+  --surface: #291537;
+  --metal: #e8bd7c;
+  --text: #fff5e8;
+  --muted: #b9a4c8;
+  --accent: #cf65e8;
+  --line: #d5a45b35;
+}
+
+body {
+  background: #160d24;
+}
+
+.ambient-background {
+  background:
+    radial-gradient(
+      ellipse at 95% 5%,
+      #75228c80,
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 0% 65%,
+      #164d7866,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 90% 90%,
+      #64204d66,
+      transparent 45%
+    ),
+    linear-gradient(
+      145deg,
+      #251033,
+      #110f23 50%,
+      #1d102b
+    );
+}
+
+/* ALTIN BLOOM LOGOSU */
+
+.brand {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 4px;
+  color: #f5d39b;
+  text-shadow:
+    0 2px 2px #0008,
+    0 0 18px #e5a44d44;
+}
+
+.brand-symbol {
+  color: #ffe1a2;
+  text-shadow: 0 0 14px #ffba48;
+}
+
+.topbar {
+  background: linear-gradient(
+    135deg,
+    #39164ce8,
+    #1b102af5
+  );
+  border-bottom: 1px solid #d9ac6555;
+  box-shadow: 0 5px 25px #0004;
+}
+
+.wallet,
+.game-wallet {
+  background: linear-gradient(
+    160deg,
+    #69435c,
+    #35203e 45%,
+    #1d1029
+  );
+  border: 1px solid #d9ac65;
+  box-shadow:
+    inset 0 1px 3px #ffe4b744,
+    0 4px 12px #0006;
+}
+
+.bp-symbol {
+  color: #ffda8e;
+  text-shadow: 0 0 12px #ffb942;
+}
+
+/* BASLIKLAR */
+
+h1,
+.section-heading h2,
+.collection-details h2 {
+  font-family: Georgia, serif;
+  color: #fff1dc;
+  text-shadow: 0 2px 5px #0005;
+}
+
+.eyebrow {
+  color: #e8bd7c;
+}
+
+/* KOLEKSIYON SECIM BUTONLARI */
+
+.collection-selector button {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  color: #e2c6ac;
+  background: linear-gradient(
+    155deg,
+    #56304e,
+    #29172f 50%,
+    #1b1024
+  );
+  border: 1px solid #b98b5866;
+  box-shadow:
+    inset 0 1px 2px #ffe0b322,
+    0 5px 10px #0005;
+}
+
+.collection-selector button.active {
+  color: #fff4df;
+  background: linear-gradient(
+    160deg,
+    #e36bfa,
+    #a12ebc 22%,
+    #6b147d 65%,
+    #350943
+  );
+  border: 1.5px solid #f6cb80;
+  box-shadow:
+    inset 0 2px 3px #ffffff55,
+    inset 0 -3px 5px #25002b88,
+    0 0 15px #bd35d855;
+}
+
+.collection-selector button:disabled {
+  opacity: .5;
+}
+
+/* KOLEKSIYON KAPAGI */
+
+.collection-cover {
+  border: 2px solid #e6b96d;
+  border-radius: 24px;
+  background-position: center 30%;
+  box-shadow:
+    0 0 0 2px #8c572a55,
+    0 0 20px #e9a74c33,
+    0 15px 30px #0007;
+}
+
+.cover-shade {
+  background: linear-gradient(
+    180deg,
+    transparent 10%,
+    #160b2633 45%,
+    #14091ded 100%
+  );
+}
+
+.progress-track {
+  height: 6px;
+  background: #ffffff25;
+}
+
+#progress-fill {
+  background: linear-gradient(
+    90deg,
+    #b62ae0,
+    #ff8bdf,
+    #ffe2a5
+  );
+  box-shadow: 0 0 12px #f467e9;
+}
+
+/* ESER KARTLARI */
+
+.level-card,
+.gallery-card {
+  border: 1.5px solid #d7aa6988;
+  box-shadow:
+    0 6px 18px #0006,
+    inset 0 1px 3px #ffdfa533;
+}
+
+.level-card.current {
+  border: 2px solid #ffda8a;
+  box-shadow:
+    0 0 0 3px #dc9c3d33,
+    0 0 22px #e8a84555;
+}
+
+.level-card.current .card-status {
+  background: linear-gradient(
+    145deg,#db64f2,#73158c
+  );
+  border-color: #ffda8a;
+  color: #fff1da;
+}
+
+.level-card.locked {
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #56366b,
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,#301b44,#191027
+    );
+  border-color: #a78aab44;
+}
+
+.locked-content {
+  color: #b7a0c4;
+}
+
+.level-card.boss {
+  border-color: #edc27e;
+}
+
+.level-card.boss .locked-content {
+  color: #e9c48c;
+}
+
+.card-overlay {
+  background: linear-gradient(
+    transparent,#150b22f2
+  );
+}
+
+.card-status {
+  color: #ffe4b2;
+  border-color: #e4bd7c88;
+}
+
+/* ALT NAVIGASYON */
+
+.bottom-navigation {
+  background: linear-gradient(
+    160deg,
+    #49204feF,
+    #24122ff7 50%,
+    #160d23
+  );
+  border-top: 1px solid #d9ac6588;
+  box-shadow: 0 -8px 30px #0006;
+}
+
+.nav-item {
+  color: #c2a5c7;
+}
+
+.nav-item svg {
+  color: #dfb57d;
+}
+
+.nav-item.active {
+  color: #fff0db;
+  background: linear-gradient(
+    155deg,
+    #a13a9f,
+    #6d1c78 40%,
+    #381043
+  );
+  border: 1px solid #d9ac65;
+  box-shadow:
+    inset 0 1px 3px #ffffff33,
+    0 0 15px #c335c744;
+}
+
+.nav-item.active svg {
+  color: #ffe2a2;
+  filter: drop-shadow(
+    0 0 5px #ffb95188
+  );
+}
+
+/* PREMIUM BUTONLAR */
+
+.icon-button {
+  color: #ffe2ad;
+  background: linear-gradient(
+    155deg,
+    #754365,
+    #3e2049 45%,
+    #20102d
+  );
+  border: 1px solid #d9ac6588;
+  box-shadow:
+    inset 0 1px 3px #ffe0b333,
+    0 5px 12px #0005;
+}
+
+.primary-button {
+  color: #fff2dc;
+  background: linear-gradient(
+    170deg,
+    #e575ee,
+    #a333b3 25%,
+    #681779 65%,
+    #350b45
+  );
+  border: 1.5px solid #f1c77e;
+  box-shadow:
+    inset 0 2px 3px #ffffff55,
+    inset 0 -3px 5px #0005,
+    0 5px 20px #b82bce33;
+}
+
+/* AYARLAR VE BASARILAR */
+
+.modal-panel,
+.success-panel,
+.achievement-card {
+  background: linear-gradient(
+    145deg,
+    #50305e,
+    #2d193e 50%,
+    #1b102a
+  );
+  border: 1px solid #d9ac6577;
+}
+
+/* SABIT DEVAM BUTONU KAPALI */
+
+.continue-area {
+  display: none !important;
+}
