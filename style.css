@@ -1403,3 +1403,121 @@ h1,
 .continue-area {
   display: none !important;
 }
+
+/* BLOOM — Premium Puzzle Design */
+
+#game {
+  background:
+    radial-gradient(
+      ellipse at 90% 5%,
+      #65217b66,
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 5% 75%,
+      #135b7066,
+      transparent 50%
+    );
+}
+
+#board {
+  border: 2px solid #f1ce8b;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px #80502d,
+    0 0 0 4px #e6b96d33,
+    0 0 20px #d99b3e33,
+    0 12px 30px #0008;
+}
+
+.level-heading strong {
+  font-family: Georgia, serif;
+  color: #ffe3b1;
+  text-shadow: 0 0 15px #e9b56355;
+}
+
+.tool-button {
+  overflow: hidden;
+  border: 1.5px solid #e6b96d;
+  border-radius: 20px;
+  color: #fff2db;
+  box-shadow:
+    inset 0 2px 3px #ffffff44,
+    inset 0 -4px 6px #0006,
+    0 6px 15px #0007;
+}
+
+/* Mor ametist ipucu butonu */
+
+#hint {
+  background: linear-gradient(
+    155deg,
+    #d36be5,
+    #922ba7 25%,
+    #59166e 65%,
+    #300c40
+  );
+}
+
+/* Zümrüt yeşili görsel butonu */
+
+#preview {
+  background: linear-gradient(
+    155deg,
+    #55b9a3,
+    #247c72 25%,
+    #15524e 65%,
+    #092e32
+  );
+}
+
+.tool-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 15%,
+    #ffffff18 40%,
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.tool-button svg {
+  color: #ffe3a7;
+  filter:
+    drop-shadow(0 2px 2px #0008)
+    drop-shadow(0 0 5px #ffca6555);
+}
+
+.tool-button span {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  color: #fff4df;
+}
+
+.tool-button small {
+  color: #f2d4a0;
+  font-weight: 500;
+}
+
+#message {
+  color: #cdb5d7;
+}
+
+#game-settings {
+  font-size: 0;
+}
+
+#game-settings::before {
+  content: "⚙";
+  font-family: Georgia, serif;
+  font-size: 27px;
+  color: #ffe2ad;
+}
+
+.tile.selected {
+  outline: 2px solid #ffda87;
+  outline-offset: -2px;
+}
