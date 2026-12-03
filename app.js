@@ -795,3 +795,35 @@ gridSize = function(n) {
   return 9;
 };
 
+
+// BLOOM - BOSS harita tasarimi
+
+function decorateBossLevels() {
+  document.querySelectorAll("#home button").forEach(btn => {
+    const n = Number(btn.textContent.trim());
+
+    if (!Number.isInteger(n) || n < 10 || !isBoss(n)) return;
+
+    btn.style.background = "linear-gradient(145deg,#72501d,#302013)";
+    btn.style.border = "2px solid #e9c46a";
+    btn.style.color = "#ffe4a0";
+    btn.style.boxShadow = "0 0 15px #d4af3755";
+    btn.style.borderRadius = "50%";
+    btn.style.opacity = "1";
+
+    btn.innerHTML = `
+      <span style="display:block;font-size:15px">♛</span>
+      <span style="display:block;font-size:16px">${n}</span>
+      <span style="display:block;font-size:8px">BOSS</span>
+    `;
+  });
+}
+
+const originalRenderHome = renderHome;
+
+renderHome = function() {
+  originalRenderHome();
+  decorateBossLevels();
+};
+
+decorateBossLevels();
