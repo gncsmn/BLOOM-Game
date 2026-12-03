@@ -1146,3 +1146,232 @@ renderHome = function() {
 };
 
 renderHome();
+
+// BLOOM — Premium Victory Animation
+
+(function installVictoryEffects() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    .bloom-victory-flash {
+      animation: bloomVictoryFlash 1.2s ease;
+    }
+
+    @keyframes bloomVictoryFlash {
+      0%,100% {
+        filter: brightness(1);
+      }
+      40% {
+        filter: brightness(1.35);
+        box-shadow:
+          0 0 25px #ffd780,
+          0 0 55px #ffb84499;
+      }
+    }
+
+    #bloom-confetti {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bloom-confetti-piece {
+      position: absolute;
+      top: -30px;
+      animation: bloomConfettiFall
+        var(--duration) ease-out forwards;
+    }
+
+    @keyframes bloomConfettiFall {
+      0% {
+        transform: translateY(-30px) rotate(0deg);
+        opacity: 1;
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        transform:
+          translate(var(--drift),110dvh)
+          rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    .success-panel {
+      border: 2px solid #edc37d;
+      background:
+        radial-gradient(
+          ellipse at top,
+          #713477,
+          transparent 60%
+        ),
+        linear-gradient(
+          145deg,#38184e,#180d28
+        );
+      box-shadow:
+        0 0 35px #e9ad4c44,
+        0 20px 60px #0009;
+    }
+
+    #success-symbol {
+      font-size: 65px;
+      color: #ffdc91;
+      animation: bloomCrown 1.8s ease-in-out infinite;
+    }
+
+    @keyframes bloomCrown {
+      0%,100% {
+        transform: scale(1);
+        text-shadow: 0 0 15px #ffb94c66;
+      }
+      50% {
+        transform: scale(1.12);
+        text-shadow: 0 0 35px #ffce70;
+      }
+    }
+
+    #success-title {
+      font-family: Georgia, serif;
+      color: #fff0cc;
+    }
+
+    #success-image {
+      border: 2px solid #e8bc73;
+      box-shadow: 0 0 18px #e8bc7344;
+    }
+
+    #success-reward {
+      font-family: Georgia, serif;
+      font-size: 36px;
+      color: #ffdb8e;
+      text-shadow: 0 0 15px #ffb94c66;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #bloom-confetti {
+        display: none;
+      }
+
+      #success-symbol,
+      .bloom-victory-flash {
+        animation: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  function celebrate(boss) {
+
+    const old = document.getElementById("bloom-confetti");
+
+    if (old) old.remove();
+
+    const layer = document.createElement("div");
+
+    layer.id = "bloom-confetti";
+
+    document.body.appendChild(layer);
+
+    const colors = [
+      "#ffd780",
+      "#ffb347",
+      "#dc65f0",
+      "#ff70b5",
+      "#55d6b4",
+      "#75aaff"
+    ];
+
+    const count = boss ? 110 : 65;
+
+    for (let i = 0; i < count; i++) {
+
+      const piece = document.createElement("span");
+
+      piece.className = "bloom-confetti-piece";
+
+      piece.textContent =
+        i % 4 === 0 ? "✦" : "◆";
+
+      piece.style.left =
+        Math.random() * 100 + "%";
+
+      piece.style.color =
+        colors[i % colors.length];
+
+      piece.style.fontSize =
+        7 + Math.random() * 13 + "px";
+
+      piece.style.animationDelay =
+        Math.random() * 1.2 + "s";
+
+      piece.style.setProperty(
+        "--duration",
+        2.2 + Math.random() * 2 + "s"
+      );
+
+      piece.style.setProperty(
+        "--drift",
+        Math.random() * 160 - 80 + "px"
+      );
+
+      layer.appendChild(piece);
+    }
+
+    setTimeout(() => layer.remove(), 6000);
+  }
+
+  const oldComplete = checkComplete;
+
+  checkComplete = function() {
+
+    const wasFinished = finished;
+    const oldPoints = state.points;
+
+    oldComplete();
+
+    if (!wasFinished && finished) {
+
+      const board = $("board");
+
+      board.classList.add("bloom-victory-flash");
+
+      setTimeout(() => {
+        board.classList.remove("bloom-victory-flash");
+      }, 1200);
+
+      celebrate(isBoss(level));
+
+      const earned = state.points - oldPoints;
+
+      if (earned > 0) {
+
+        const currentSession = session;
+        const begin = performance.now();
+
+        function animateReward(now) {
+
+          if (session !== currentSession) return;
+
+          const progress = Math.min(
+            (now - begin) / 1100, 1
+          );
+
+          $("success-reward").textContent =
+            "+" + Math.round(earned * progress) + " BP";
+
+          if (progress < 1) {
+            requestAnimationFrame(animateReward);
+          }
+        }
+
+        requestAnimationFrame(animateReward);
+      }
+    }
+  };
+
+})();
