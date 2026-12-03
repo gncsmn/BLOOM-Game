@@ -24,7 +24,7 @@ const artNames = {
 };
 
 let state = {
-  points: 100,
+  points: 500,
   unlocked: 1,
   completed: [],
   puzzles: {}
@@ -3001,5 +3001,288 @@ renderHome();
 
   $("back").onclick = home;
   $("success-home").onclick = home;
+
+})();
+// BLOOM — Economy & Animation Update
+
+(function updateBloomExperience() {
+
+  const developerMode =
+    location.hostname === "gncsmn.github.io" &&
+    new URLSearchParams(location.search)
+      .get("developer") === "1";
+
+  const COST = 50;
+
+  // GORSEL ONIZLEME — 50 BP
+
+  $("preview").onclick = function() {
+
+    if (!ready || finished || dragging) return;
+
+    if (!developerMode && state.points < COST) {
+      notify("Görsele bakmak için 50 BP gerekiyor.");
+      return;
+    }
+
+    if (!developerMode) {
+      state.points -= COST;
+    }
+
+    save();
+    bloomSound("hint");
+
+    $("art-image").src = source;
+    $("art-title").textContent = "5 saniyelik önizleme";
+    $("art-modal").hidden = false;
+
+    clearTimeout(previewTimer);
+
+    previewTimer = setTimeout(() => {
+      $("art-modal").hidden = true;
+    }, 5000);
+
+  };
+
+  // ANIMASYONLU IPUCU — 50 BP
+
+  let hintRunning = false;
+
+  const wait = ms =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
+  $("hint").onclick = async function() {
+
+    if (!ready || finished ||
+        dragging || hintRunning) return;
+
+    if (!developerMode && state.points < COST) {
+      notify("İpucu için 50 BP gerekiyor.");
+      return;
+    }
+
+    const target = order.findIndex(
+      (piece, position) => piece !== position
+    );
+
+    if (target === -1) return;
+
+    const from = order.indexOf(target);
+    if (from === -1) return;
+
+    const currentSession = session;
+    const board = $("board");
+
+    hintRunning = true;
+    ready = false;
+    selected = null;
+
+    renderPuzzle();
+
+    $("hint").disabled = true;
+    $("preview").disabled = true;
+
+    board.classList.add("bloom-hint-active");
+
+    const sourceTile = tiles[from];
+    const targetTile = tiles[target];
+
+    const active = () =>
+      session === currentSession &&
+      !$("game").hidden;
+
+    function moveTile(tile, position) {
+
+      tile.style.left =
+        position % size * 100 / size + "%";
+
+      tile.style.top =
+        Math.floor(position / size) *
+        100 / size + "%";
+
+    }
+
+    try {
+
+      sourceTile.classList.add("hint-source");
+
+      notify("Aradığın parça burada...");
+
+      bloomTone(659.25, .35, .045);
+
+      await wait(800);
+      if (!active()) return;
+
+      targetTile.classList.add("hint-target");
+
+      notify("Parçanın doğru konumu...");
+
+      bloomTone(783.99, .35, .035);
+
+      await wait(500);
+      if (!active()) return;
+
+      sourceTile.classList.add("hint-moving");
+      targetTile.classList.add("hint-moving");
+
+      board.getBoundingClientRect();
+
+      moveTile(sourceTile, target);
+      moveTile(targetTile, from);
+
+      notify("Parça doğru yerine taşınıyor...");
+
+      await wait(850);
+      if (!active()) return;
+
+      if (!developerMode) {
+        state.points -= COST;
+      }
+
+      [order[from], order[target]] =
+        [order[target], order[from]];
+
+      state.puzzles[level] = order.slice();
+
+      save();
+      renderPuzzle();
+
+      tiles[target].classList.add("hint-arrived");
+
+      notify("Doğru konum bulundu!");
+
+      bloomSound("correct");
+
+      await wait(1000);
+      if (!active()) return;
+
+      tiles[target].classList.remove("hint-arrived");
+
+      ready = true;
+
+      if (order.every((v, i) => v === i)) {
+        checkComplete();
+      } else {
+        notify("Parçaları sürükleyerek yer değiştir.");
+      }
+
+    } finally {
+
+      hintRunning = false;
+
+      if (active()) {
+
+        board.classList.remove("bloom-hint-active");
+
+        if (!finished) {
+          ready = true;
+          $("hint").disabled = false;
+          $("preview").disabled = false;
+        }
+
+      }
+
+    }
+
+  };
+
+  // YENI ANIMASYON SURELERI
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #board.bloom-intro .tile {
+      transition:
+        left .5s cubic-bezier(.22,.61,.36,1),
+        top .5s cubic-bezier(.22,.61,.36,1),
+        border-color .5s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #board.bloom-intro .tile {
+        transition: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const originalStart = start;
+
+  start = function(n) {
+
+    const originalTimeout = window.setTimeout;
+
+    window.setTimeout = function(fn, delay, ...args) {
+
+      if (delay === 3000) delay = 1500;
+      if (delay === 1050) delay = 500;
+
+      return originalTimeout.call(
+        window, fn, delay, ...args
+      );
+
+    };
+
+    let result;
+
+    try {
+
+      result = originalStart(n);
+
+    } catch (error) {
+
+      window.setTimeout = originalTimeout;
+      throw error;
+
+    }
+
+    return Promise.resolve(result).finally(() => {
+
+      window.setTimeout = originalTimeout;
+
+    });
+
+  };
+
+  // MARKET PAKETLERINI GUNCELLE
+
+  const hintCounts = [5, 15, 40, 100];
+
+  document.querySelectorAll(
+    ".store-product-info small"
+  ).forEach((element, i) => {
+
+    if (i < hintCounts.length) {
+      element.textContent =
+        hintCounts[i] + " ipucu hakkı";
+    }
+
+  });
+
+  // BUTON UCRETLERINI GUNCELLE
+
+  ["hint", "preview"].forEach(id => {
+
+    const button = $(id);
+
+    if (!button) return;
+
+    const walker = document.createTreeWalker(
+      button, NodeFilter.SHOW_TEXT
+    );
+
+    let node;
+
+    while ((node = walker.nextNode())) {
+
+      node.nodeValue = node.nodeValue.replace(
+        /\b(10|25|75)(?=\s*BP\b)/gi,
+        "50"
+      );
+
+    }
+
+  });
 
 })();
