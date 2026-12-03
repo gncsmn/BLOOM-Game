@@ -851,3 +851,22 @@ decorateBossLevels = function() {
 };
 
 decorateBossLevels();
+
+// BLOOM - Sade BOSS tasarimi
+
+const previousBossDesign = decorateBossLevels;
+
+decorateBossLevels = function() {
+  previousBossDesign();
+
+  document.querySelectorAll("#home button span").forEach(span => {
+    if (span.textContent.includes("BOSS")) {
+      span.textContent = span.textContent.replace("BOSS", "").trim();
+      span.style.fontSize = "12px";
+
+      if (!span.textContent) span.remove();
+    }
+  });
+};
+
+decorateBossLevels();
