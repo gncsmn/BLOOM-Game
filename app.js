@@ -765,3 +765,33 @@ updateTimer = function () {
 updateGameLayout();
 
 
+// BLOOM - Zorluk ve BOSS sistemi
+
+function isBoss(n) {
+  return n % 10 === 0;
+}
+
+function isFinal(n) {
+  return n % 50 === 0;
+}
+
+gridSize = function(n) {
+  if (isBoss(n)) {
+    if (n <= 50) return 8;
+    if (n <= 150) return 9;
+    return 10;
+  }
+
+  if (n <= 2) return 3;
+  if (n <= 5) return 4;
+  if (n <= 7) return 5;
+  if (n <= 20) return 6;
+  if (n <= 50) return 7;
+  if (n <= 60) return 6;
+  if (n <= 80) return 7;
+  if (n <= 110) return 7;
+  if (n <= 160) return 8;
+  if (n <= 200) return 9;
+  return 9;
+};
+
