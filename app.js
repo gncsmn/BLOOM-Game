@@ -870,3 +870,49 @@ decorateBossLevels = function() {
 };
 
 decorateBossLevels();
+
+// BLOOM - BOSS odul sistemi
+
+function bloomReward(n) {
+  if (isBoss(n)) {
+    const rewards = [250, 350, 450, 600, 750];
+    const mapIndex = Math.floor((n - 1) / 50);
+    return rewards[mapIndex] + (isFinal(n) ? 500 : 0);
+  }
+
+  const s = gridSize(n);
+
+  if (s === 3) return 30;
+  if (s === 4) return 50;
+  if (s === 5) return 75;
+  if (s === 6) return 100;
+  if (s === 7) return 125;
+  if (s === 8) return 150;
+  return 200;
+}
+
+const previousCheckComplete = checkComplete;
+
+checkComplete = function() {
+  const firstCompletion = !state.completed.includes(level);
+  const oldPoints = state.points;
+
+  previousCheckComplete();
+
+  if (finished && firstCompletion &&
+      state.completed.includes(level)) {
+
+    const reward = bloomReward(level);
+
+    state.points = oldPoints + reward;
+    save();
+
+    notify(
+      isFinal(level)
+        ? "♛ Harita tamamlandı! +" + reward + " BP"
+        : isBoss(level)
+          ? "♛ Muhteşem! +" + reward + " BP"
+          : "✦ Tebrikler! +" + reward + " BP"
+    );
+  }
+};
