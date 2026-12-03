@@ -1375,3 +1375,89 @@ renderHome();
   };
 
 })();
+
+// BLOOM — Etkileşimli koleksiyon kapağı
+
+(function installCoverPlay() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #collection-cover {
+      cursor: pointer;
+      transition: filter .2s ease;
+    }
+
+    #collection-cover:active {
+      filter: brightness(1.15);
+    }
+
+    .cover-play-icon {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #ffe5ad;
+      font-size: 19px;
+      background: linear-gradient(
+        145deg,
+        #ac42c6,
+        #651579,
+        #350d45
+      );
+      border: 1.5px solid #f4cf85;
+      box-shadow:
+        inset 0 1px 3px #ffffff55,
+        0 0 15px #e9b65d55,
+        0 5px 12px #0007;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const cover = $("collection-cover");
+
+  const playIcon = document.createElement("span");
+
+  playIcon.className = "cover-play-icon";
+  playIcon.textContent = "▶";
+  playIcon.setAttribute("aria-hidden", "true");
+
+  cover.appendChild(playIcon);
+
+  cover.setAttribute("role", "button");
+  cover.setAttribute("tabindex", "0");
+  cover.setAttribute(
+    "aria-label",
+    "Koleksiyondaki aktif eseri oyna"
+  );
+
+  function playCurrentArt() {
+
+    const first = (map - 1) * 50 + 1;
+    const last = map * 50;
+
+    const target = Math.min(
+      last,
+      Math.max(first, state.unlocked)
+    );
+
+    start(target);
+  }
+
+  cover.onclick = playCurrentArt;
+
+  cover.onkeydown = event => {
+    if (event.key === "Enter" ||
+        event.key === " ") {
+      event.preventDefault();
+      playCurrentArt();
+    }
+  };
+
+})();
