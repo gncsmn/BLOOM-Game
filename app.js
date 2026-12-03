@@ -2234,3 +2234,260 @@ renderHome();
   save();
 
 })();
+// BLOOM — iOS Audio & Touch Recovery
+
+(function installLifecycleRecovery() {
+
+  let needsRecovery = false;
+  let recoveryFrame = null;
+
+  // SES MOTORUNU YENIDEN ETKINLESTIR
+
+  initBloomAudio = function() {
+
+    try {
+
+      if (!bloomAudio ||
+          bloomAudio.state === "closed") {
+
+        stopBloomMusic();
+
+        const Audio = window.AudioContext ||
+                      window.webkitAudioContext;
+
+        if (!Audio) return;
+
+        bloomAudio = new Audio();
+
+        musicBus = bloomAudio.createGain();
+
+        musicBus.connect(
+          bloomAudio.destination
+        );
+      }
+
+      if (musicBus) {
+        musicBus.gain.value =
+          bloomMusic && !document.hidden ? 1 : 0;
+      }
+
+      if (bloomAudio.state !== "running" &&
+          !document.hidden) {
+
+        bloomAudio.resume()
+          .then(() => {
+            if (!document.hidden) {
+              startBloomMusic();
+            }
+          })
+          .catch(() => {});
+      }
+
+    } catch (e) {}
+
+  };
+
+  // YARIM KALAN DOKUNMALARI TEMIZLE
+
+  function resetTouchState() {
+
+    dragging = false;
+    selected = null;
+
+    tiles.forEach(tile => {
+
+      tile.onpointermove = null;
+      tile.onpointerup = null;
+      tile.onpointercancel = null;
+      tile.onlostpointercapture = null;
+
+      tile.classList.remove(
+        "dragging",
+        "selected"
+      );
+
+      tile.style.transform = "";
+      tile.style.zIndex = "";
+
+    });
+
+  }
+
+  // OYUN TAHTASINI YENILE
+
+  function refreshBoard() {
+
+    resetTouchState();
+
+    if (!$("game").hidden &&
+        ready &&
+        !finished &&
+        order.length === size * size) {
+
+      renderPuzzle();
+
+    }
+
+  }
+
+  // UYGULAMA ARKA PLANA GECTIGINDE
+
+  function suspendBloom() {
+
+    needsRecovery = true;
+
+    if (recoveryFrame !== null) {
+      cancelAnimationFrame(recoveryFrame);
+      recoveryFrame = null;
+    }
+
+    stopBloomMusic();
+
+    if (musicBus) {
+      musicBus.gain.value = 0;
+    }
+
+    resetTouchState();
+
+  }
+
+  // UYGULAMAYA GERI DONULDUGUNDE
+
+  function resumeBloom() {
+
+    if (document.hidden) return;
+
+    initBloomAudio();
+    startBloomMusic();
+
+    if (!needsRecovery) return;
+
+    refreshBoard();
+
+    if (recoveryFrame !== null) {
+      cancelAnimationFrame(recoveryFrame);
+    }
+
+    recoveryFrame = requestAnimationFrame(() => {
+
+      recoveryFrame = null;
+
+      if (!document.hidden) {
+        $("board").getBoundingClientRect();
+        needsRecovery = false;
+      }
+
+    });
+
+  }
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+
+      if (document.hidden) {
+        suspendBloom();
+      } else {
+        resumeBloom();
+      }
+
+    }
+  );
+
+  window.addEventListener(
+    "pagehide",
+    suspendBloom
+  );
+
+  window.addEventListener(
+    "pageshow",
+    resumeBloom
+  );
+
+  window.addEventListener(
+    "blur",
+    suspendBloom
+  );
+
+  window.addEventListener(
+    "focus",
+    resumeBloom
+  );
+
+  // ILK DOKUNUSTA SESI KURTAR
+
+  document.addEventListener(
+    "pointerdown",
+    () => {
+
+      if (document.hidden) return;
+
+      if (recoveryFrame !== null) {
+        cancelAnimationFrame(recoveryFrame);
+        recoveryFrame = null;
+      }
+
+      needsRecovery = false;
+
+      initBloomAudio();
+      startBloomMusic();
+
+    },
+    true
+  );
+
+  // KAYBOLAN POINTER CAPTURE KONTROLU
+
+  document.addEventListener(
+    "lostpointercapture",
+    event => {
+
+      if (!event.target.closest(".tile")) return;
+
+      if (dragging) {
+        refreshBoard();
+      }
+
+    },
+    true
+  );
+
+  document.addEventListener(
+    "pointercancel",
+    event => {
+
+      if (!event.target.closest(".tile")) return;
+
+      if (dragging) {
+        refreshBoard();
+      }
+
+    },
+    true
+  );
+
+  // MOBIL DOKUNMATIK OPTIMIZASYONU
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #board {
+      touch-action: none;
+      overscroll-behavior: contain;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #board .tile {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+})();
