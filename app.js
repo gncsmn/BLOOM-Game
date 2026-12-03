@@ -1461,3 +1461,87 @@ renderHome();
   };
 
 })();
+
+// BLOOM — İlk yayın: 50 seviye
+
+(function installReleaseLimit() {
+
+  const RELEASE_LIMIT = 50;
+
+  const previousStart = start;
+
+  start = function(n) {
+    if (n > RELEASE_LIMIT) return;
+    return previousStart(n);
+  };
+
+  const previousRender = renderHome;
+
+  renderHome = function() {
+
+    map = Math.min(
+      map,
+      Math.ceil(RELEASE_LIMIT / 50)
+    );
+
+    previousRender();
+
+    const tabs =
+      $("collection-selector").children;
+
+    Array.from(tabs).forEach((tab, i) => {
+
+      if (i * 50 + 1 > RELEASE_LIMIT) {
+
+        tab.disabled = true;
+
+        tab.style.opacity = "0.55";
+
+        tab.innerHTML = `
+          <span>${romans[i]}</span>
+          <small style="
+            display:block;
+            font-size:8px;
+            margin-top:4px;
+            letter-spacing:.5px;
+            color:#e8bd7c;
+          ">YAKINDA</small>
+        `;
+      }
+    });
+  };
+
+  const previousComplete = checkComplete;
+
+  checkComplete = function() {
+
+    previousComplete();
+
+    if (finished && level === RELEASE_LIMIT) {
+
+      $("success-next").hidden = true;
+
+      $("next").hidden = true;
+
+      $("success-home").textContent =
+        "Koleksiyonuma Dön";
+
+    }
+  };
+
+  const previousNext = nextLevel;
+
+  nextLevel = function() {
+
+    if (level >= RELEASE_LIMIT) {
+      home();
+      return;
+    }
+
+    previousNext();
+  };
+
+  renderHome();
+
+})();
+
