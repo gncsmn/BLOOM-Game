@@ -975,3 +975,149 @@ refreshSettings();
 renderHome();
 showPage("collections");
 save();
+
+// BLOOM — Premium açılış ekranı
+
+(function createWelcomeScreen() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #bloom-welcome {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #190d24;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      touch-action: manipulation;
+      transition: opacity .65s ease;
+    }
+
+    #welcome-art {
+      position: relative;
+      width: min(100vw, 46.17dvh);
+      aspect-ratio: 832 / 1802;
+      flex-shrink: 0;
+      background: url("welcome.jpg")
+        center / 100% 100% no-repeat;
+      box-shadow: 0 0 60px #8b237b44;
+    }
+
+    #welcome-play {
+      position: absolute;
+      left: 17%;
+      top: 78.7%;
+      width: 66%;
+      height: 8%;
+      padding: 0;
+      border: none;
+      border-radius: 60px;
+      background: transparent;
+      box-shadow: 0 0 22px #ffcb6266;
+      animation: welcomeGlow 2.8s infinite;
+    }
+
+    @keyframes welcomeGlow {
+      0%, 100% {
+        box-shadow: 0 0 10px #ffbc5044;
+      }
+      50% {
+        box-shadow: 0 0 30px #ffcb6299;
+      }
+    }
+
+    .welcome-petal {
+      position: absolute;
+      top: -30px;
+      width: 13px;
+      height: 20px;
+      border-radius: 80% 15% 80% 15%;
+      background: linear-gradient(
+        135deg,#ff79ce,#c52b93,#651353
+      );
+      pointer-events: none;
+      opacity: .75;
+      animation: welcomeFall linear infinite;
+    }
+
+    @keyframes welcomeFall {
+      from {
+        transform: translate(0,-30px) rotate(0deg);
+      }
+      to {
+        transform: translate(65px,110dvh) rotate(420deg);
+      }
+    }
+
+    .continue-area {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .welcome-petal {
+        display: none;
+      }
+
+      #welcome-play {
+        animation: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const welcome = document.createElement("section");
+
+  welcome.id = "bloom-welcome";
+
+  welcome.innerHTML = `
+    <div id="welcome-art">
+      <button id="welcome-play"
+              aria-label="BLOOM Oyna">
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(welcome);
+
+  $("app").hidden = true;
+
+  for (let i = 0; i < 12; i++) {
+
+    const petal = document.createElement("span");
+
+    petal.className = "welcome-petal";
+
+    petal.style.left = Math.random() * 100 + "%";
+
+    petal.style.animationDuration =
+      9 + Math.random() * 9 + "s";
+
+    petal.style.animationDelay =
+      -Math.random() * 15 + "s";
+
+    welcome.appendChild(petal);
+  }
+
+  $("welcome-play").onclick = () => {
+
+    $("welcome-play").disabled = true;
+
+    initBloomAudio();
+    startBloomMusic();
+
+    $("app").hidden = false;
+
+    welcome.style.opacity = "0";
+    welcome.style.pointerEvents = "none";
+
+    setTimeout(() => {
+      welcome.remove();
+      window.scrollTo(0, 0);
+    }, 650);
+  };
+
+})();
