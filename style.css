@@ -1521,3 +1521,96 @@ h1,
   outline: 2px solid #ffda87;
   outline-offset: -2px;
 }
+
+/* BLOOM — Premium Collection Cards */
+
+.level-card.locked {
+  aspect-ratio: 3 / 2;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      #68357866,
+      transparent 75%
+    ),
+    linear-gradient(
+      145deg,
+      #321c46,
+      #1c102b
+    );
+}
+
+.locked-content {
+  gap: 6px;
+}
+
+.locked-content strong {
+  font-family: Georgia, serif;
+  font-size: 28px;
+  color: #d2b6dc;
+}
+
+.locked-content small {
+  font-size: 9px;
+  letter-spacing: 1.2px;
+}
+
+.level-card.locked.boss {
+  border: 1.5px solid #d9ae69;
+  background:
+    radial-gradient(
+      ellipse at top,
+      #9e713d44,
+      transparent 75%
+    ),
+    linear-gradient(
+      145deg,
+      #493044,
+      #231329
+    );
+  box-shadow:
+    inset 0 0 15px #d9ae6915,
+    0 5px 15px #0005;
+}
+
+.level-card.boss .locked-content strong {
+  color: #f1ce91;
+}
+
+.level-card.boss .locked-content > span {
+  font-size: 25px;
+  color: #ffda91;
+  text-shadow: 0 0 12px #e9b55c88;
+}
+
+.level-card:not(.locked) {
+  border: 2px solid #cba16a;
+}
+
+.level-card.current {
+  border: 2px solid #ffdf9b;
+  animation: activeArtGlow 3s ease-in-out infinite;
+}
+
+@keyframes activeArtGlow {
+  0%,100% {
+    box-shadow: 0 0 10px #e9b55c33;
+  }
+
+  50% {
+    box-shadow: 0 0 22px #e9b55c88;
+  }
+}
+
+.gallery-card {
+  border: 2px solid #e1b777;
+  box-shadow:
+    0 0 0 2px #80552c55,
+    0 8px 20px #0007;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-card.current {
+    animation: none;
+  }
+}
