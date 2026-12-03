@@ -1545,3 +1545,369 @@ renderHome();
 
 })();
 
+
+// BLOOM — Premium Store V1
+
+(function installBloomStore() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    .bloom-store-plus {
+      width: 27px;
+      height: 27px;
+      margin-left: 7px;
+      border: 1px solid #edc37d;
+      border-radius: 8px;
+      background: linear-gradient(
+        145deg,#a651bc,#63217e
+      );
+      color: #ffe6b0;
+      font-size: 21px;
+      font-weight: bold;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    #bloom-store {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background:
+        radial-gradient(
+          ellipse at top,
+          #59236d,
+          transparent 55%
+        ),
+        #190e29;
+      color: #fff0dc;
+      padding:
+        max(20px,env(safe-area-inset-top))
+        18px
+        max(30px,env(safe-area-inset-bottom));
+    }
+
+    #bloom-store[hidden] {
+      display: none !important;
+    }
+
+    .store-inner {
+      max-width: 500px;
+      margin: auto;
+    }
+
+    .store-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .store-header h2 {
+      font-family: Georgia,serif;
+      color: #f0cb89;
+      font-size: 24px;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+
+    .store-close {
+      background: #41204f;
+      border: 1px solid #b78b57;
+      border-radius: 12px;
+      color: #ffe0ac;
+      width: 40px;
+      height: 40px;
+      font-size: 22px;
+    }
+
+    .store-balance {
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 22px;
+      background: #ffffff08;
+      border: 1px solid #c99c6344;
+      border-radius: 18px;
+    }
+
+    #store-bp {
+      display: block;
+      font-family: Georgia,serif;
+      font-size: 36px;
+      color: #ffdc91;
+      margin-top: 7px;
+    }
+
+    .store-section-title {
+      color: #edc78c;
+      font-family: Georgia,serif;
+      font-size: 19px;
+      margin: 24px 0 12px;
+    }
+
+    .store-product {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 16px 12px;
+      margin-bottom: 12px;
+      border: 1px solid #bd925a88;
+      border-radius: 16px;
+      background: linear-gradient(
+        145deg,#462253,#2b173b
+      );
+    }
+
+    .store-product-icon {
+      font-size: 30px;
+      color: #ffda8c;
+      text-shadow: 0 0 12px #ffc65a55;
+    }
+
+    .store-product-info {
+      flex: 1;
+    }
+
+    .store-product-info strong {
+      display: block;
+      color: #ffe0a4;
+      font-size: 21px;
+    }
+
+    .store-product-info small {
+      display: block;
+      color: #c9afd8;
+      margin-top: 5px;
+      font-size: 12px;
+    }
+
+    .store-price {
+      background: linear-gradient(
+        145deg,#9146ac,#5b2075
+      );
+      color: #fff2dc;
+      border: 1px solid #d5a968;
+      border-radius: 10px;
+      padding: 12px 10px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .store-premium {
+      padding: 22px 16px;
+      text-align: center;
+      border: 2px solid #edc37d;
+      border-radius: 20px;
+      background:
+        radial-gradient(
+          ellipse at top,
+          #783f85,
+          transparent
+        ),
+        #351844;
+      box-shadow: 0 0 22px #e9b65d22;
+      margin-bottom: 20px;
+    }
+
+    .store-premium h2 {
+      color: #ffdb94;
+      font-family: Georgia,serif;
+      margin: 10px 0;
+    }
+
+    .store-premium p {
+      font-size: 13px;
+      color: #e3cce9;
+      line-height: 1.7;
+    }
+
+    .store-wide-button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 10px;
+      border: 1px solid #edc37d;
+      border-radius: 12px;
+      color: #fff1d5;
+      background: linear-gradient(
+        145deg,#9146ac,#63247e
+      );
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .store-free {
+      background: linear-gradient(
+        145deg,#22584d,#17382f
+      );
+    }
+
+    .store-restore {
+      display: block;
+      margin: 24px auto 12px;
+      background: transparent;
+      border: none;
+      color: #c9b1d8;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+
+    #store-status {
+      text-align: center;
+      color: #f1cc8b;
+      font-size: 12px;
+      line-height: 1.6;
+      min-height: 24px;
+      margin-top: 15px;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const store = document.createElement("section");
+
+  store.id = "bloom-store";
+  store.hidden = true;
+
+  store.innerHTML = `
+    <div class="store-inner">
+
+      <div class="store-header">
+        <h2>✦ BLOOM STORE</h2>
+        <button class="store-close"
+          id="store-close"
+          aria-label="Mağazayı kapat">✕</button>
+      </div>
+
+      <div class="store-balance">
+        Mevcut bakiyen
+        <strong id="store-bp">0 BP</strong>
+      </div>
+
+      <div class="store-section-title">
+        BP Paketleri
+      </div>
+
+      ${[
+        [250,"49,99","10","✦"],
+        [750,"99,99","30","✦"],
+        [2000,"199,99","80","◆"],
+        [5000,"399,99","200","◆"]
+      ].map(([bp,price,hints,icon]) => `
+        <div class="store-product">
+          <span class="store-product-icon">
+            ${icon}
+          </span>
+          <div class="store-product-info">
+            <strong>
+              ${bp.toLocaleString("tr-TR")} BP
+            </strong>
+            <small>${hints} ipucu hakkı</small>
+          </div>
+          <button class="store-price"
+            data-store-action="purchase">
+            ₺${price}
+          </button>
+        </div>
+      `).join("")}
+
+      <div class="store-section-title">
+        Ayrıcalıklı Deneyim
+      </div>
+
+      <div class="store-premium">
+        <div style="font-size:52px">♛</div>
+        <h2>BLOOM PREMIUM</h2>
+        <p>
+          Kalıcı reklamsız oyun<br>
+          500 BP hediye<br>
+          Tek seferlik ödeme
+        </p>
+        <button class="store-wide-button"
+          data-store-action="premium">
+          PREMIUM'A GEÇ · ₺149,99
+        </button>
+      </div>
+
+      <div class="store-section-title">
+        Ücretsiz BP
+      </div>
+
+      <button class="store-wide-button store-free"
+        data-store-action="reward">
+        ▶ REKLAM İZLE · +25 BP
+      </button>
+
+      <button class="store-restore"
+        data-store-action="restore">
+        Satın alımları geri yükle
+      </button>
+
+      <div id="store-status">
+        Mağaza ön izleme sürümü.
+        Ödeme ve reklamlar henüz aktif değil.
+      </div>
+
+    </div>
+  `;
+
+  document.body.appendChild(store);
+
+  function openStore() {
+
+    $("store-bp").textContent =
+      state.points.toLocaleString("tr-TR") + " BP";
+
+    $("store-status").textContent =
+      "Mağaza ön izleme sürümü. " +
+      "Ödeme ve reklamlar henüz aktif değil.";
+
+    store.hidden = false;
+    store.scrollTop = 0;
+  }
+
+  $("store-close").onclick = () => {
+    store.hidden = true;
+  };
+
+  ["points","game-points"].forEach(id => {
+
+    const balance = $(id);
+
+    if (!balance) return;
+
+    const button = document.createElement("button");
+
+    button.className = "bloom-store-plus";
+    button.textContent = "+";
+    button.setAttribute("aria-label","BP mağazası");
+
+    button.onclick = event => {
+      event.stopPropagation();
+      openStore();
+    };
+
+    balance.insertAdjacentElement(
+      "afterend",
+      button
+    );
+  });
+
+  store.querySelectorAll(
+    "[data-store-action]"
+  ).forEach(button => {
+
+    button.onclick = () => {
+
+      const action = button.dataset.storeAction;
+
+      $("store-status").textContent =
+        action === "reward"
+          ? "Ödüllü reklam sistemi henüz aktif değil."
+          : "Satın alma sistemi henüz aktif değil.";
+
+    };
+  });
+
+})();
