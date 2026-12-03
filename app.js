@@ -916,3 +916,119 @@ checkComplete = function() {
     );
   }
 };
+
+// BLOOM - Ses efektleri
+
+let bloomAudio = null;
+let bloomEffects = true;
+
+function initBloomAudio() {
+  try {
+    if (!bloomAudio) {
+      const Audio = window.AudioContext ||
+                    window.webkitAudioContext;
+      bloomAudio = new Audio();
+    }
+
+    if (bloomAudio.state === "suspended") {
+      bloomAudio.resume().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("pointerdown", initBloomAudio);
+
+function bloomTone(freq, duration, volume, delay = 0, type = "sine") {
+  if (!bloomEffects || !bloomAudio) return;
+
+  const t = bloomAudio.currentTime + delay;
+  const osc = bloomAudio.createOscillator();
+  const gain = bloomAudio.createGain();
+
+  osc.type = type;
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+  osc.connect(gain);
+  gain.connect(bloomAudio.destination);
+
+  osc.start(t);
+  osc.stop(t + duration + 0.02);
+}
+
+function bloomSound(name) {
+  if (name === "tap") {
+    bloomTone(880, 0.08, 0.035);
+  }
+
+  if (name === "pick") {
+    bloomTone(440, 0.08, 0.025);
+  }
+
+  if (name === "move") {
+    bloomTone(330, 0.10, 0.05, 0, "triangle");
+  }
+
+  if (name === "correct") {
+    bloomTone(659.25, 0.20, 0.06);
+    bloomTone(987.77, 0.25, 0.04, 0.08);
+  }
+
+  if (name === "hint") {
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+      bloomTone(f, 0.30, 0.04, i * 0.07);
+    });
+  }
+
+  if (name === "win") {
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+      bloomTone(f, 0.55, 0.07, i * 0.15);
+    });
+  }
+
+  if (name === "boss") {
+    [392, 523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => {
+      bloomTone(f, 0.75, 0.06, i * 0.13);
+    });
+  }
+}
+
+document.addEventListener("pointerdown", e => {
+  if (e.target.closest(".tile")) {
+    bloomSound("pick");
+  } else if (e.target.closest("button")) {
+    bloomSound("tap");
+  }
+});
+
+const bloomOriginalSwap = swap;
+
+swap = function(a, b) {
+  const before = order.join(",");
+  const wasFinished = finished;
+
+  bloomOriginalSwap(a, b);
+
+  if (!wasFinished && finished) {
+    bloomSound(isBoss(level) ? "boss" : "win");
+  } else if (before !== order.join(",")) {
+    if (order[a] === a || order[b] === b) {
+      bloomSound("correct");
+    } else {
+      bloomSound("move");
+    }
+  }
+};
+
+["hint", "preview"].forEach(id => {
+  const btn = document.getElementById(id);
+
+  if (btn) {
+    btn.addEventListener("click", () => {
+      bloomSound("hint");
+    });
+  }
+});
