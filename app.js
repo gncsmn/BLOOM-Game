@@ -1,6 +1,8 @@
 
 "use strict";
 
+// BLOOM 2.0 — Game Engine
+
 const $ = id => document.getElementById(id);
 
 const KEY = "bloom_originals_v1";
@@ -15,6 +17,12 @@ const names = [
 
 const romans = ["I", "II", "III", "IV", "V"];
 
+const artNames = {
+  1: "Tavus Kuşu",
+  2: "Gece Yarısı Garajı",
+  3: "Antika Kütüphane"
+};
+
 let state = {
   points: 100,
   unlocked: 1,
@@ -23,16 +31,11 @@ let state = {
 };
 
 try {
-  const saved = JSON.parse(
-    localStorage.getItem(KEY)
-  );
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved) state = {...state, ...saved};
+} catch (e) {}
 
-  if (saved) {
-    state = { ...state, ...saved };
-  }
-} catch {}
-
-let map = Math.ceil(state.unlocked / 50);
+let map = Math.min(5, Math.ceil(state.unlocked / 50));
 let level = 1;
 let size = 3;
 let order = [];
@@ -41,57 +44,102 @@ let selected = null;
 let finished = false;
 let ready = false;
 let source = "";
-let timer = null;
-let seconds = 0;
-let previewTimer = null;
 let session = 0;
+let previewTimer = null;
+let dragging = false;
 
 function save() {
   try {
-    localStorage.setItem(
-      KEY, JSON.stringify(state)
-    );
-  } catch {}
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {}
 
   $("points").textContent = state.points;
+  $("game-points").textContent = state.points;
 }
 
-function notify(text) {
-  $("message").textContent = text;
+function number(n) {
+  return String(n).padStart(2, "0");
 }
 
-function haptic(ms = 15) {
-  if (navigator.vibrate) {
-    navigator.vibrate(ms);
+function imagePath(n) {
+  return "level-" + String(n).padStart(3, "0") + ".jpg";
+}
+
+function artName(n) {
+  return artNames[n] || "Sanat Eseri " + number(n);
+}
+
+function isBoss(n) {
+  return n % 10 === 0;
+}
+
+function isFinal(n) {
+  return n % 50 === 0;
+}
+
+function gridSize(n) {
+  if (isBoss(n)) {
+    if (n <= 50) return 8;
+    if (n <= 150) return 9;
+    return 10;
   }
+
+  if (n <= 2) return 3;
+  if (n <= 5) return 4;
+  if (n <= 7) return 5;
+  if (n <= 20) return 6;
+  if (n <= 50) return 7;
+  if (n <= 60) return 6;
+  if (n <= 110) return 7;
+  if (n <= 160) return 8;
+  return 9;
 }
+
+function reward(n) {
+  if (isBoss(n)) {
+    const rewards = [250, 350, 450, 600, 750];
+
+    return rewards[Math.floor((n - 1) / 50)]
+      + (isFinal(n) ? 500 : 0);
+  }
+
+  return {
+    3: 30,
+    4: 50,
+    5: 75,
+    6: 100,
+    7: 125,
+    8: 150,
+    9: 200
+  }[gridSize(n)] || 200;
+}
+
+function notify(message) {
+  $("message").textContent = message;
+}
+
+// KOLEKSIYON SISTEMI
 
 function renderHome() {
   save();
 
-  $("maps").replaceChildren();
+  const selector = $("collection-selector");
+  selector.innerHTML = "";
 
-  romans.forEach((name, i) => {
-    const button = document.createElement("button");
+  for (let i = 1; i <= 5; i++) {
+    const btn = document.createElement("button");
 
-    button.textContent = name;
+    btn.textContent = romans[i - 1];
+    btn.disabled = state.unlocked < (i - 1) * 50 + 1;
+    btn.classList.toggle("active", i === map);
 
-    button.disabled =
-      i + 1 > Math.ceil(state.unlocked / 50);
-
-    if (map === i + 1) {
-      button.className = "active";
-    }
-
-    button.onclick = () => {
-      map = i + 1;
+    btn.onclick = () => {
+      map = i;
       renderHome();
     };
 
-    $("maps").appendChild(button);
-  });
-
-  $("map-title").textContent = names[map - 1];
+    selector.appendChild(btn);
+  }
 
   const first = (map - 1) * 50 + 1;
   const last = map * 50;
@@ -100,160 +148,190 @@ function renderHome() {
     n => n >= first && n <= last
   ).length;
 
-  $("progress").textContent =
-    completed + " / 50 TAMAMLANDI";
+  $("collection-number").textContent =
+    "KOLEKSİYON " + number(map);
 
-  const container = document.createElement("div");
+  $("map-title").textContent = names[map - 1];
 
-  container.className = "map-path";
+  $("map-progress").textContent =
+    completed + " / 50 eser";
 
-  const height = 5600;
+  $("progress-percent").textContent =
+    "%" + completed * 2;
 
-  container.style.height = height + "px";
+  $("progress-fill").style.width =
+    completed * 2 + "%";
 
-  const positions = [];
+  const cover = $("collection-cover");
 
-  for (let i = 0; i < 50; i++) {
-    positions.push({
-      x: 50 + Math.sin(i * .9) * 27,
-      y: height - 65 - i * 110
-    });
+  cover.style.backgroundImage =
+    `url("${imagePath(first)}"), url("map.jpg")`;
+
+  const grid = $("level-grid");
+  grid.innerHTML = "";
+
+  for (let n = first; n <= last; n++) {
+    const done = state.completed.includes(n);
+    const locked = n > state.unlocked;
+
+    const card = document.createElement("button");
+
+    card.className = "level-card";
+
+    if (locked) card.classList.add("locked");
+    if (isBoss(n)) card.classList.add("boss");
+
+    if (!done && n === state.unlocked) {
+      card.classList.add("current");
+    }
+
+    card.disabled = locked;
+
+    card.setAttribute(
+      "aria-label",
+      "Seviye " + n + (locked ? ", kilitli" : "")
+    );
+
+    if (locked) {
+      card.innerHTML = `
+        <div class="locked-content">
+          <span>${isBoss(n) ? "♛" : "◇"}</span>
+          <strong>${number(n)}</strong>
+          <small>🔒 KEŞFEDİLMEDİ</small>
+        </div>
+      `;
+    } else {
+      card.innerHTML = `
+        <img src="${imagePath(n)}" alt=""
+             loading="lazy">
+        <div class="card-overlay">
+          <span class="card-number">
+            ${isBoss(n) ? "♛ " : ""}${number(n)}
+          </span>
+          <span class="card-status">
+            ${done ? "✓" : "▶"}
+          </span>
+        </div>
+      `;
+
+      card.querySelector("img").onerror = function() {
+        this.style.visibility = "hidden";
+      };
+
+      card.onclick = () => start(n);
+    }
+
+    grid.appendChild(card);
   }
 
-  const ns = "http://www.w3.org/2000/svg";
-
-  const svg = document.createElementNS(ns, "svg");
-
-  svg.setAttribute(
-    "viewBox", `0 0 100 ${height}`
-  );
-
-  svg.setAttribute(
-    "preserveAspectRatio", "none"
-  );
-
-  let d = "";
-
-  positions.forEach((p, i) => {
-    if (!i) {
-      d = `M ${p.x} ${p.y}`;
-    } else {
-      const prev = positions[i - 1];
-      const mid = (prev.y + p.y) / 2;
-
-      d += ` C ${prev.x} ${mid},` +
-        `${p.x} ${mid},${p.x} ${p.y}`;
-    }
-  });
-
-  [
-    ["#29152f", 24],
-    ["#9d713e", 16],
-    ["#e8c17d", 8],
-    ["#fff0c5", 2]
-  ].forEach(([color, width]) => {
-    const path = document.createElementNS(
-      ns, "path"
-    );
-
-    path.setAttribute("d", d);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", color);
-    path.setAttribute("stroke-width", width);
-    path.setAttribute("stroke-linecap", "round");
-
-    path.setAttribute(
-      "vector-effect", "non-scaling-stroke"
-    );
-
-    svg.appendChild(path);
-  });
-
-  container.appendChild(svg);
-
-  let current = null;
-
-  positions.forEach((p, i) => {
-    const id = first + i;
-    const button = document.createElement("button");
-
-    button.className = "level";
-
-    button.style.left = p.x + "%";
-    button.style.top = p.y + "px";
-
-    button.textContent = id;
-
-    const small = document.createElement("small");
-
-    if (state.completed.includes(id)) {
-      button.classList.add("completed");
-      small.textContent = "✓";
-    } else if (id > state.unlocked) {
-      button.disabled = true;
-      small.textContent = "🔒";
-    } else {
-      button.classList.add("current");
-      small.textContent = "✦";
-      current = button;
-    }
-
-    button.appendChild(small);
-
-    button.onclick = () => start(id);
-
-    container.appendChild(button);
-  });
-
-  $("level-map").replaceChildren(container);
-
-  requestAnimationFrame(() => {
-    const area = $("level-map");
-
-    area.scrollTop = current
-      ? current.offsetTop - area.clientHeight * .7
-      : area.scrollHeight;
-  });
-
   const target = Math.min(
-    last, Math.max(first, state.unlocked)
+    last,
+    Math.max(first, state.unlocked)
   );
-
-  $("play").textContent =
-    `Seviye ${target} · Oyna ▶`;
 
   $("play").onclick = () => start(target);
+
+  renderGallery();
+  renderAchievements();
 }
 
-function gridSize(id) {
-  if (id <= 20) return 3;
-  if (id <= 70) return 4;
-  if (id <= 120) return 5;
-  if (id <= 180) return 6;
-  return 8;
-}
+// GALERI
 
-function shuffle(count) {
-  const list = Array.from(
-    { length: count }, (_, i) => i
+function renderGallery() {
+  const grid = $("gallery-grid");
+  grid.innerHTML = "";
+
+  const completed = [...state.completed].sort(
+    (a, b) => a - b
   );
 
-  do {
-    for (let i = count - 1; i > 0; i--) {
-      const j = Math.floor(
-        Math.random() * (i + 1)
-      );
+  $("gallery-empty").hidden = completed.length > 0;
 
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-  } while (list.every((v, i) => v === i));
+  completed.forEach(n => {
+    const card = document.createElement("button");
 
-  return list;
+    card.className = "gallery-card";
+
+    card.innerHTML = `
+      <img src="${imagePath(n)}"
+           alt="${artName(n)}"
+           loading="lazy">
+      <div class="card-overlay">
+        <span class="card-number">${number(n)}</span>
+        <span class="card-status">✓</span>
+      </div>
+    `;
+
+    card.onclick = () => {
+      $("art-image").src = imagePath(n);
+      $("art-title").textContent = artName(n);
+      $("art-modal").hidden = false;
+    };
+
+    grid.appendChild(card);
+  });
 }
 
-function imagePath(id) {
-  return "level-" +
-    String(id).padStart(3, "0") + ".jpg";
+// BASARILAR
+
+function renderAchievements() {
+  const count = state.completed.length;
+
+  const achievements = [
+    ["✦", "İlk Keşif", "İlk eserini tamamla", count >= 1],
+    ["◇", "Sanat Tutkunu", "5 eser tamamla", count >= 5],
+    ["♛", "İlk Zafer", "10. seviyeyi tamamla",
+      state.completed.includes(10)],
+    ["◈", "Koleksiyoner", "25 eser tamamla", count >= 25],
+    ["★", "İlk Koleksiyon", "50 eser tamamla", count >= 50],
+    ["✧", "Sanat Ustası", "100 eser tamamla", count >= 100],
+    ["♛", "BLOOM Efsanesi", "250 eser tamamla", count >= 250]
+  ];
+
+  $("achievement-list").innerHTML = achievements.map(
+    ([icon, title, description, done]) => `
+      <article class="achievement-card ${done ? "" : "locked"}">
+        <span class="achievement-icon">${icon}</span>
+        <div style="flex:1">
+          <strong>${title}</strong>
+          <p>${description}</p>
+        </div>
+        <span>${done ? "✓" : "🔒"}</span>
+      </article>
+    `
+  ).join("");
+}
+
+function showPage(page) {
+  ["collections", "gallery", "achievements"].forEach(name => {
+    $(name + "-view").hidden = name !== page;
+  });
+
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.page === page);
+  });
+
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll(".nav-item").forEach(btn => {
+  btn.onclick = () => showPage(btn.dataset.page);
+});
+
+// PUZZLE MOTORU
+
+function shuffle(n) {
+  const result = Array.from({length:n}, (_, i) => i);
+
+  do {
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+  } while (result.every((v, i) => v === i));
+
+  return result;
 }
 
 function loadImage(path) {
@@ -261,36 +339,30 @@ function loadImage(path) {
     const img = new Image();
 
     img.onload = () => {
-      try {
-        const canvas =
-          document.createElement("canvas");
+      const canvas = document.createElement("canvas");
 
-        canvas.width = 900;
-        canvas.height = 1200;
+      canvas.width = 900;
+      canvas.height = 1200;
 
-        const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d");
 
-        const scale = Math.max(
-          900 / img.width,
-          1200 / img.height
-        );
+      const scale = Math.max(
+        900 / img.width,
+        1200 / img.height
+      );
 
-        const w = img.width * scale;
-        const h = img.height * scale;
+      const w = img.width * scale;
+      const h = img.height * scale;
 
-        ctx.drawImage(
-          img,
-          (900 - w) / 2,
-          (1200 - h) / 2,
-          w, h
-        );
+      ctx.drawImage(
+        img,
+        (900 - w) / 2,
+        (1200 - h) / 2,
+        w,
+        h
+      );
 
-        resolve(canvas.toDataURL(
-          "image/jpeg", .94
-        ));
-      } catch (error) {
-        reject(error);
-      }
+      resolve(canvas.toDataURL("image/jpeg", .95));
     };
 
     img.onerror = reject;
@@ -298,109 +370,79 @@ function loadImage(path) {
   });
 }
 
-function updateTimer() {
-  const minutes = String(
-    Math.floor(seconds / 60)
-  ).padStart(2, "0");
+async function start(n) {
+  if (n > state.unlocked || n > 250) return;
 
-  const secs = String(
-    seconds % 60
-  ).padStart(2, "0");
+  const currentSession = ++session;
 
-  $("timer").textContent =
-    minutes + ":" + secs;
-}
-
-function closePreview() {
-  clearTimeout(previewTimer);
-  $("preview-modal").hidden = true;
-}
-
-async function start(id) {
-  if (id > state.unlocked || id > 250) return;
-
-  const token = ++session;
-
-  clearInterval(timer);
-  closePreview();
-
-  level = id;
-  size = gridSize(id);
-
-  selected = null;
-  finished = false;
+  level = n;
+  size = gridSize(n);
   ready = false;
-  seconds = 0;
+  finished = false;
+  dragging = false;
+  selected = null;
 
   $("home").hidden = true;
   $("game").hidden = false;
-  $("next").hidden = true;
+  $("success-modal").hidden = true;
+  $("art-modal").hidden = true;
 
+  clearTimeout(previewTimer);
+
+  $("level").textContent = number(n);
+  $("boss-indicator").hidden = !isBoss(n);
+
+  $("board").innerHTML = "";
+  $("next").hidden = true;
   $("hint").disabled = true;
   $("preview").disabled = true;
 
-  $("level-title").textContent =
-    "Seviye " + id;
+  notify("Eser yükleniyor...");
 
-  $("board").replaceChildren();
-
-  updateTimer();
-
-  notify("Puzzle hazırlanıyor...");
+  window.scrollTo(0, 0);
 
   try {
-    const image = await loadImage(imagePath(id));
+    const loaded = await loadImage(imagePath(n));
 
-    if (token !== session) return;
+    if (currentSession !== session) return;
 
-    source = image;
+    source = loaded;
+  } catch (e) {
+    if (currentSession !== session) return;
 
-    const saved = state.puzzles[id];
-
-    const valid = Array.isArray(saved) &&
-      saved.length === size * size &&
-      new Set(saved).size === saved.length &&
-      saved.every(v =>
-        Number.isInteger(v) &&
-        v >= 0 && v < size * size
-      );
-
-    order = valid
-      ? saved.slice()
-      : shuffle(size * size);
-
-    ready = true;
-
-    $("original-image").src = source;
-    $("hint").disabled = false;
-    $("preview").disabled = false;
-
-    renderPuzzle();
-
-    state.puzzles[level] = order.slice();
-    save();
-
-    notify("Parçaları sürükleyerek birleştir.");
-
-    timer = setInterval(() => {
-      seconds++;
-      updateTimer();
-    }, 1000);
-
-    checkComplete();
-
-  } catch {
-    if (token !== session) return;
-
-    notify("Bu seviyenin görseli henüz eklenmedi.");
+    notify("Bu eser henüz koleksiyona eklenmedi.");
+    return;
   }
+
+  const saved = state.puzzles[n];
+
+  const valid = Array.isArray(saved)
+    && saved.length === size * size
+    && new Set(saved).size === size * size
+    && saved.every(v =>
+      Number.isInteger(v) && v >= 0 && v < size * size
+    )
+    && !saved.every((v, i) => v === i);
+
+  order = valid ? saved.slice() : shuffle(size * size);
+
+  ready = true;
+
+  $("hint").disabled = false;
+  $("preview").disabled = false;
+
+  notify("Parçaları sürükleyerek yer değiştir.");
+
+  renderPuzzle();
+
+  state.puzzles[level] = order.slice();
+  save();
 }
 
 function renderPuzzle() {
   const board = $("board");
 
-  board.replaceChildren();
-
+  board.innerHTML = "";
   tiles = [];
 
   order.forEach((piece, position) => {
@@ -411,48 +453,37 @@ function renderPuzzle() {
     tile.style.width = 100 / size + "%";
     tile.style.height = 100 / size + "%";
 
-    tile.style.left =
-      (position % size) * 100 / size + "%";
+    tile.style.left = position % size * 100 / size + "%";
 
     tile.style.top =
-      Math.floor(position / size) *
-      100 / size + "%";
+      Math.floor(position / size) * 100 / size + "%";
 
-    tile.style.backgroundImage =
-      `url("${source}")`;
+    tile.style.backgroundImage = `url("${source}")`;
 
     tile.style.backgroundSize =
       `${size * 100}% ${size * 100}%`;
 
     tile.style.backgroundPosition =
-      `${(piece % size) * 100 / (size - 1)}% ` +
-      `${Math.floor(piece / size) *
-      100 / (size - 1)}%`;
+      `${piece % size * 100 / (size - 1)}% ` +
+      `${Math.floor(piece / size) * 100 / (size - 1)}%`;
+
+    tile.setAttribute("aria-label", "Parça " + (piece + 1));
 
     if (selected === position) {
       tile.classList.add("selected");
     }
 
-    tile.setAttribute(
-      "aria-label", "Parça " + (position + 1)
-    );
+    tile.onpointerdown = e => drag(e, tile, position);
 
-    tile.onpointerdown = event => {
-      drag(event, tile, position);
-    };
-
-    tile.onkeydown = event => {
-      if (
-        event.key === "Enter" ||
-        event.key === " "
-      ) {
-        event.preventDefault();
+    tile.onkeydown = e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
         select(position);
       }
     };
 
-    tiles.push(tile);
     board.appendChild(tile);
+    tiles.push(tile);
   });
 }
 
@@ -471,13 +502,15 @@ function select(position) {
 }
 
 function drag(event, tile, from) {
-  if (!ready || finished) return;
+  if (!ready || finished || dragging) return;
 
   event.preventDefault();
 
+  dragging = true;
+
+  const pointer = event.pointerId;
   const x = event.clientX;
   const y = event.clientY;
-  const pointer = event.pointerId;
 
   let moved = false;
 
@@ -489,21 +522,20 @@ function drag(event, tile, from) {
     const dx = e.clientX - x;
     const dy = e.clientY - y;
 
-    if (Math.hypot(dx, dy) > 7) {
-      moved = true;
-    }
+    if (Math.hypot(dx, dy) > 6) moved = true;
 
-    if (moved) {
-      tile.classList.add("dragging");
+    if (!moved) return;
 
-      tile.style.transform =
-        `translate(${dx}px, ${dy}px)`;
-    }
+    tile.classList.add("dragging");
+
+    tile.style.transform = `translate(${dx}px,${dy}px)`;
   };
 
   function cleanup() {
-    tile.style.transform = "";
+    dragging = false;
+
     tile.classList.remove("dragging");
+    tile.style.transform = "";
 
     tile.onpointermove = null;
     tile.onpointerup = null;
@@ -526,25 +558,18 @@ function drag(event, tile, from) {
       return;
     }
 
-    const rect =
-      $("board").getBoundingClientRect();
-
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-
-    if (
-      px < 0 || py < 0 ||
-      px >= rect.width ||
-      py >= rect.height
-    ) return;
+    const rect = $("board").getBoundingClientRect();
 
     const col = Math.floor(
-      px / rect.width * size
+      (e.clientX - rect.left) / (rect.width / size)
     );
 
     const row = Math.floor(
-      py / rect.height * size
+      (e.clientY - rect.top) / (rect.height / size)
     );
+
+    if (col < 0 || col >= size ||
+        row < 0 || row >= size) return;
 
     swap(from, row * size + col);
   };
@@ -560,40 +585,34 @@ function swap(a, b) {
   state.puzzles[level] = order.slice();
 
   save();
-  haptic();
-
   renderPuzzle();
-  checkComplete();
+
+  if (order.every((v, i) => v === i)) {
+    checkComplete();
+  } else if (order[a] === a || order[b] === b) {
+    bloomSound("correct");
+  } else {
+    bloomSound("move");
+  }
 }
 
+// TAMAMLAMA VE ODULLER
+
 function checkComplete() {
-  if (
-    !ready || finished ||
-    !order.every((v, i) => v === i)
-  ) return;
+  if (finished || !order.every((v, i) => v === i)) return;
 
   finished = true;
+  ready = false;
 
-  clearInterval(timer);
-  closePreview();
+  const first = !state.completed.includes(level);
 
-  let reward = 0;
+  let earned = 0;
 
-  if (!state.completed.includes(level)) {
-    reward = {
-      3: 30,
-      4: 50,
-      5: 75,
-      6: 100,
-      8: 150
-    }[size];
+  if (first) {
+    earned = reward(level);
 
-    if (level % 50 === 0) {
-      reward += 500;
-    }
-
+    state.points += earned;
     state.completed.push(level);
-    state.points += reward;
 
     state.unlocked = Math.min(
       250,
@@ -606,328 +625,154 @@ function checkComplete() {
   save();
 
   tiles.forEach(tile => {
-    tile.style.border = "none";
     tile.disabled = true;
+    tile.style.borderColor = "transparent";
   });
 
   $("hint").disabled = true;
   $("preview").disabled = true;
 
-  notify(
-    reward
-      ? `✦ Harika! +${reward} BP kazandın.`
-      : "✦ Seviye tamamlandı!"
-  );
+  notify("Eser tamamlandı!");
 
-  $("next").hidden = false;
+  bloomSound(isBoss(level) ? "boss" : "win");
 
-  $("next").textContent = level < 250
-    ? "Sonraki Seviye ▶"
-    : "Haritaya Dön";
+  $("success-symbol").textContent =
+    isBoss(level) ? "♛" : "✦";
 
-  haptic(80);
+  $("success-title").textContent =
+    isFinal(level) ? "Koleksiyon Tamamlandı!" : "Muhteşem!";
+
+  $("success-image").src = source;
+
+  $("success-reward").textContent =
+    first ? "+" + earned + " BP" : "Tekrar tamamlandı";
+
+  $("success-next").hidden = level === 250;
+
+  $("success-modal").querySelector("p").textContent =
+    first ? "Eser koleksiyonuna eklendi."
+          : "Bu eser zaten koleksiyonunda.";
+
+  const currentSession = session;
+
+  setTimeout(() => {
+    if (session === currentSession && finished) {
+      $("success-modal").hidden = false;
+    }
+  }, 450);
 }
 
+// IPUCU VE GORSEL
+
 $("hint").onclick = () => {
-  if (!ready || finished) return;
+  if (!ready || finished || dragging) return;
 
   if (state.points < 25) {
-    notify("Yetersiz puan · 25 BP gerekli.");
+    notify("Yeterli BP bulunmuyor.");
     return;
   }
 
-  const wrong = order.findIndex(
-    (v, i) => v !== i
-  );
+  const wrong = order.findIndex((v, i) => v !== i);
 
   if (wrong === -1) return;
 
   state.points -= 25;
+  save();
+
+  bloomSound("hint");
 
   swap(wrong, order.indexOf(wrong));
-
-  if (!finished) {
-    notify("✦ Bir parça doğru yerleştirildi.");
-  }
 };
 
 $("preview").onclick = () => {
-  if (!ready || finished) return;
+  if (!ready || finished || dragging) return;
 
   if (state.points < 10) {
-    notify("Yetersiz puan · 10 BP gerekli.");
+    notify("Yeterli BP bulunmuyor.");
     return;
   }
 
   state.points -= 10;
-
   save();
 
-  $("preview-modal").hidden = false;
+  bloomSound("hint");
+
+  $("art-image").src = source;
+  $("art-title").textContent = "5 saniyelik önizleme";
+  $("art-modal").hidden = false;
 
   clearTimeout(previewTimer);
 
-  previewTimer = setTimeout(
-    closePreview, 5000
-  );
+  previewTimer = setTimeout(() => {
+    $("art-modal").hidden = true;
+  }, 5000);
 };
 
-$("close-preview").onclick = closePreview;
+$("close-art").onclick = () => {
+  clearTimeout(previewTimer);
+  $("art-modal").hidden = true;
+};
 
 function home() {
   session++;
 
   ready = false;
+  dragging = false;
 
-  clearInterval(timer);
-  closePreview();
+  clearTimeout(previewTimer);
 
   $("game").hidden = true;
+  $("success-modal").hidden = true;
+  $("art-modal").hidden = true;
+  $("settings-modal").hidden = true;
   $("home").hidden = false;
 
-  map = Math.ceil(state.unlocked / 50);
+  map = Math.min(5, Math.ceil(state.unlocked / 50));
 
   renderHome();
+  showPage("collections");
 }
 
 $("back").onclick = home;
+$("success-home").onclick = home;
 
-$("next").onclick = () => {
-  if (!finished) return;
+function nextLevel() {
+  $("success-modal").hidden = true;
 
-  if (level < 250) {
-    start(level + 1);
-  } else {
-    home();
-  }
-};
-
-renderHome();
-
-// BLOOM - Sade oyun ekrani
-
-const topbar = document.querySelector(".topbar");
-const wallet = document.querySelector(".wallet");
-const gameHeader = document.querySelector(".game-header");
-
-const mobileStyle = document.createElement("style");
-
-mobileStyle.textContent = `
-  #timer {
-    display: none !important;
-  }
-
-  #game .wallet {
-    font-size: 12px;
-    padding: 9px 12px;
-    white-space: nowrap;
-  }
-
-  #game .game-header {
-    min-height: 54px;
-  }
-
-  #game #board {
-    width: min(100%, 420px, 44dvh);
-  }
-`;
-
-document.head.appendChild(mobileStyle);
-
-function updateGameLayout() {
-  const playing = !$("game").hidden;
-
-  if (playing) {
-    gameHeader.appendChild(wallet);
-    topbar.hidden = true;
-    clearInterval(timer);
-  } else {
-    topbar.appendChild(wallet);
-    topbar.hidden = false;
-  }
+  if (level < 250) start(level + 1);
+  else home();
 }
 
-const layoutObserver = new MutationObserver(
-  updateGameLayout
-);
+$("next").onclick = nextLevel;
+$("success-next").onclick = nextLevel;
 
-layoutObserver.observe($("game"), {
-  attributes: true,
-  attributeFilter: ["hidden"]
-});
-
-const originalUpdateTimer = updateTimer;
-
-updateTimer = function () {
-  clearInterval(timer);
-};
-
-updateGameLayout();
-
-
-// BLOOM - Zorluk ve BOSS sistemi
-
-function isBoss(n) {
-  return n % 10 === 0;
-}
-
-function isFinal(n) {
-  return n % 50 === 0;
-}
-
-gridSize = function(n) {
-  if (isBoss(n)) {
-    if (n <= 50) return 8;
-    if (n <= 150) return 9;
-    return 10;
-  }
-
-  if (n <= 2) return 3;
-  if (n <= 5) return 4;
-  if (n <= 7) return 5;
-  if (n <= 20) return 6;
-  if (n <= 50) return 7;
-  if (n <= 60) return 6;
-  if (n <= 80) return 7;
-  if (n <= 110) return 7;
-  if (n <= 160) return 8;
-  if (n <= 200) return 9;
-  return 9;
-};
-
-
-// BLOOM - BOSS harita tasarimi
-
-function decorateBossLevels() {
-  document.querySelectorAll("#home button").forEach(btn => {
-    const n = Number(btn.textContent.trim());
-
-    if (!Number.isInteger(n) || n < 10 || !isBoss(n)) return;
-
-    btn.style.background = "linear-gradient(145deg,#72501d,#302013)";
-    btn.style.border = "2px solid #e9c46a";
-    btn.style.color = "#ffe4a0";
-    btn.style.boxShadow = "0 0 15px #d4af3755";
-    btn.style.borderRadius = "50%";
-    btn.style.opacity = "1";
-
-    btn.innerHTML = `
-      <span style="display:block;font-size:15px">♛</span>
-      <span style="display:block;font-size:16px">${n}</span>
-      <span style="display:block;font-size:8px">BOSS</span>
-    `;
-  });
-}
-
-const originalRenderHome = renderHome;
-
-renderHome = function() {
-  originalRenderHome();
-  decorateBossLevels();
-};
-
-decorateBossLevels();
-
-// BLOOM - BOSS gorunum duzeltmesi
-
-decorateBossLevels = function() {
-  document.querySelectorAll("#home button").forEach(btn => {
-    const n = parseInt(btn.textContent.trim(), 10);
-
-    if (!Number.isInteger(n) || n < 10 || n % 10 !== 0) return;
-
-    btn.style.background = "linear-gradient(145deg,#98702b,#39210d)";
-    btn.style.border = "3px solid #f5d58a";
-    btn.style.color = "#ffe4a0";
-    btn.style.boxShadow = "0 0 18px #d4af3788";
-    btn.style.opacity = "1";
-
-    btn.innerHTML = `
-      <span style="display:block;font-size:17px">♛</span>
-      <span style="display:block;font-size:18px">${n}</span>
-      <span style="display:block;font-size:9px">BOSS ${btn.disabled ? "🔒" : ""}</span>
-    `;
-  });
-};
-
-decorateBossLevels();
-
-// BLOOM - Sade BOSS tasarimi
-
-const previousBossDesign = decorateBossLevels;
-
-decorateBossLevels = function() {
-  previousBossDesign();
-
-  document.querySelectorAll("#home button span").forEach(span => {
-    if (span.textContent.includes("BOSS")) {
-      span.textContent = span.textContent.replace("BOSS", "").trim();
-      span.style.fontSize = "12px";
-
-      if (!span.textContent) span.remove();
-    }
-  });
-};
-
-decorateBossLevels();
-
-// BLOOM - BOSS odul sistemi
-
-function bloomReward(n) {
-  if (isBoss(n)) {
-    const rewards = [250, 350, 450, 600, 750];
-    const mapIndex = Math.floor((n - 1) / 50);
-    return rewards[mapIndex] + (isFinal(n) ? 500 : 0);
-  }
-
-  const s = gridSize(n);
-
-  if (s === 3) return 30;
-  if (s === 4) return 50;
-  if (s === 5) return 75;
-  if (s === 6) return 100;
-  if (s === 7) return 125;
-  if (s === 8) return 150;
-  return 200;
-}
-
-const previousCheckComplete = checkComplete;
-
-checkComplete = function() {
-  const firstCompletion = !state.completed.includes(level);
-  const oldPoints = state.points;
-
-  previousCheckComplete();
-
-  if (finished && firstCompletion &&
-      state.completed.includes(level)) {
-
-    const reward = bloomReward(level);
-
-    state.points = oldPoints + reward;
-    save();
-
-    notify(
-      isFinal(level)
-        ? "♛ Harita tamamlandı! +" + reward + " BP"
-        : isBoss(level)
-          ? "♛ Muhteşem! +" + reward + " BP"
-          : "✦ Tebrikler! +" + reward + " BP"
-    );
-  }
-};
-
-// BLOOM - Ses efektleri
+// SES MOTORU
 
 let bloomAudio = null;
 let bloomEffects = true;
+let bloomMusic = true;
+let bloomMusicTimer = null;
+let bloomMusicStep = 0;
+let musicBus = null;
+
+try {
+  bloomMusic = localStorage.getItem("bloom_music") !== "off";
+
+  bloomEffects =
+    localStorage.getItem("bloom_effects") !== "off";
+} catch (e) {}
 
 function initBloomAudio() {
   try {
     if (!bloomAudio) {
       const Audio = window.AudioContext ||
                     window.webkitAudioContext;
+
       bloomAudio = new Audio();
+
+      musicBus = bloomAudio.createGain();
+      musicBus.gain.value = bloomMusic ? 1 : 0;
+      musicBus.connect(bloomAudio.destination);
     }
 
     if (bloomAudio.state === "suspended") {
@@ -936,161 +781,99 @@ function initBloomAudio() {
   } catch (e) {}
 }
 
-document.addEventListener("pointerdown", initBloomAudio);
+function bloomTone(freq, duration, volume, delay = 0,
+                   type = "sine", music = false) {
 
-function bloomTone(freq, duration, volume, delay = 0, type = "sine") {
-  if (!bloomEffects || !bloomAudio) return;
+  if (!bloomAudio || (music ? !bloomMusic : !bloomEffects)) {
+    return;
+  }
 
   const t = bloomAudio.currentTime + delay;
+
   const osc = bloomAudio.createOscillator();
   const gain = bloomAudio.createGain();
 
   osc.type = type;
   osc.frequency.value = freq;
 
-  gain.gain.setValueAtTime(0.001, t);
-  gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  gain.gain.setValueAtTime(.001, t);
+
+  gain.gain.exponentialRampToValueAtTime(
+    volume, t + (music ? .08 : .015)
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+    .001, t + duration
+  );
 
   osc.connect(gain);
-  gain.connect(bloomAudio.destination);
+
+  gain.connect(music ? musicBus : bloomAudio.destination);
 
   osc.start(t);
-  osc.stop(t + duration + 0.02);
+  osc.stop(t + duration + .02);
 }
 
 function bloomSound(name) {
-  if (name === "tap") {
-    bloomTone(880, 0.08, 0.035);
-  }
+  if (name === "tap") bloomTone(880, .08, .035);
 
-  if (name === "pick") {
-    bloomTone(440, 0.08, 0.025);
-  }
+  if (name === "pick") bloomTone(440, .08, .025);
 
   if (name === "move") {
-    bloomTone(330, 0.10, 0.05, 0, "triangle");
+    bloomTone(330, .10, .05, 0, "triangle");
   }
 
   if (name === "correct") {
-    bloomTone(659.25, 0.20, 0.06);
-    bloomTone(987.77, 0.25, 0.04, 0.08);
+    bloomTone(659.25, .20, .06);
+    bloomTone(987.77, .25, .04, .08);
   }
 
   if (name === "hint") {
-    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
-      bloomTone(f, 0.30, 0.04, i * 0.07);
+    [523.25,659.25,783.99,1046.50].forEach((f,i) => {
+      bloomTone(f,.30,.04,i * .07);
     });
   }
 
   if (name === "win") {
-    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
-      bloomTone(f, 0.55, 0.07, i * 0.15);
+    [523.25,659.25,783.99,1046.50].forEach((f,i) => {
+      bloomTone(f,.55,.07,i * .15);
     });
   }
 
   if (name === "boss") {
-    [392, 523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((f, i) => {
-      bloomTone(f, 0.75, 0.06, i * 0.13);
-    });
+    [392,523.25,659.25,783.99,1046.50,1318.51]
+      .forEach((f,i) => {
+        bloomTone(f,.75,.06,i * .13);
+      });
   }
 }
-
-document.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tile")) {
-    bloomSound("pick");
-  } else if (e.target.closest("button")) {
-    bloomSound("tap");
-  }
-});
-
-const bloomOriginalSwap = swap;
-
-swap = function(a, b) {
-  const before = order.join(",");
-  const wasFinished = finished;
-
-  bloomOriginalSwap(a, b);
-
-  if (!wasFinished && finished) {
-    bloomSound(isBoss(level) ? "boss" : "win");
-  } else if (before !== order.join(",")) {
-    if (order[a] === a || order[b] === b) {
-      bloomSound("correct");
-    } else {
-      bloomSound("move");
-    }
-  }
-};
-
-["hint", "preview"].forEach(id => {
-  const btn = document.getElementById(id);
-
-  if (btn) {
-    btn.addEventListener("click", () => {
-      bloomSound("hint");
-    });
-  }
-});
-
-// BLOOM - Arka plan muzigi
-
-let bloomMusic = true;
-let bloomMusicTimer = null;
-let bloomMusicStep = 0;
 
 const bloomMelody = [
-  261.63, 329.63, 392.00, 493.88,
-  220.00, 329.63, 440.00, 493.88,
-  174.61, 261.63, 349.23, 440.00,
-  196.00, 293.66, 392.00, 493.88
+  261.63,329.63,392,493.88,
+  220,329.63,440,493.88,
+  174.61,261.63,349.23,440,
+  196,293.66,392,493.88
 ];
 
-function bloomMusicNote(freq) {
-  if (!bloomMusic || !bloomAudio ||
-      bloomAudio.state !== "running" ||
-      document.hidden) return;
-
-  const t = bloomAudio.currentTime;
-  const osc = bloomAudio.createOscillator();
-  const gain = bloomAudio.createGain();
-
-  osc.type = "sine";
-  osc.frequency.value = freq;
-
-  gain.gain.setValueAtTime(0.001, t);
-  gain.gain.exponentialRampToValueAtTime(
-    0.018, t + 0.08
-  );
-  gain.gain.exponentialRampToValueAtTime(
-    0.001, t + 2.8
-  );
-
-  osc.connect(gain);
-  gain.connect(bloomAudio.destination);
-
-  osc.start(t);
-  osc.stop(t + 3);
-}
-
 function startBloomMusic() {
-  if (!bloomMusic || bloomMusicTimer !== null) return;
+  if (!bloomMusic || bloomMusicTimer !== null ||
+      !bloomAudio || document.hidden) return;
 
   bloomMusicTimer = setInterval(() => {
-    if (!bloomMusic || document.hidden) return;
+    if (!bloomMusic || document.hidden ||
+        bloomAudio.state !== "running") return;
 
-    bloomMusicNote(
-      bloomMelody[bloomMusicStep % bloomMelody.length]
-    );
+    const freq =
+      bloomMelody[bloomMusicStep % bloomMelody.length];
+
+    bloomTone(freq,2.8,.018,0,"sine",true);
 
     if (bloomMusicStep % 4 === 0) {
-      bloomMusicNote(
-        bloomMelody[bloomMusicStep % bloomMelody.length] / 2
-      );
+      bloomTone(freq / 2,2.8,.018,0,"sine",true);
     }
 
     bloomMusicStep++;
-  }, 950);
+  },950);
 }
 
 function stopBloomMusic() {
@@ -1098,15 +881,97 @@ function stopBloomMusic() {
   bloomMusicTimer = null;
 }
 
-document.addEventListener("pointerdown", () => {
+document.addEventListener("pointerdown", e => {
   initBloomAudio();
   startBloomMusic();
-});
+
+  if (e.target.closest(".tile")) {
+    bloomSound("pick");
+  } else if (e.target.closest("button:not(:disabled)")) {
+    bloomSound("tap");
+  }
+}, true);
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stopBloomMusic();
+
+    if (musicBus) musicBus.gain.value = 0;
   } else {
+    if (musicBus) musicBus.gain.value = bloomMusic ? 1 : 0;
+
     startBloomMusic();
   }
 });
+
+// SES AYARLARI
+
+function refreshSettings() {
+  $("music-toggle").setAttribute(
+    "aria-pressed", String(bloomMusic)
+  );
+
+  $("effects-toggle").setAttribute(
+    "aria-pressed", String(bloomEffects)
+  );
+}
+
+function openSettings() {
+  refreshSettings();
+  $("settings-modal").hidden = false;
+}
+
+$("settings").onclick = openSettings;
+$("game-settings").onclick = openSettings;
+
+$("close-settings").onclick = () => {
+  $("settings-modal").hidden = true;
+};
+
+$("music-toggle").onclick = () => {
+  bloomMusic = !bloomMusic;
+
+  try {
+    localStorage.setItem(
+      "bloom_music", bloomMusic ? "on" : "off"
+    );
+  } catch (e) {}
+
+  if (musicBus) {
+    musicBus.gain.value = bloomMusic ? 1 : 0;
+  }
+
+  if (bloomMusic) {
+    initBloomAudio();
+    startBloomMusic();
+  } else {
+    stopBloomMusic();
+  }
+
+  refreshSettings();
+};
+
+$("effects-toggle").onclick = () => {
+  bloomEffects = !bloomEffects;
+
+  try {
+    localStorage.setItem(
+      "bloom_effects", bloomEffects ? "on" : "off"
+    );
+  } catch (e) {}
+
+  refreshSettings();
+};
+
+$("settings-modal").onclick = e => {
+  if (e.target === $("settings-modal")) {
+    $("settings-modal").hidden = true;
+  }
+};
+
+// BLOOM BASLAT
+
+refreshSettings();
+renderHome();
+showPage("collections");
+save();
