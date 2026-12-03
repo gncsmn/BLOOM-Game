@@ -2491,3 +2491,239 @@ renderHome();
   document.head.appendChild(style);
 
 })();
+// BLOOM — Premium Puzzle Introduction
+
+(function installPuzzleIntro() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #board.bloom-intro {
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bloom-intro-image {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      background-size: 100% 100%;
+      background-position: center;
+      pointer-events: none;
+      transition: opacity .5s ease;
+    }
+
+    #board.bloom-intro .tile {
+      transition:
+        left 1s cubic-bezier(.22,.61,.36,1),
+        top 1s cubic-bezier(.22,.61,.36,1),
+        border-color .5s ease;
+      border-color: #e8c17c;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #board.bloom-intro .tile {
+        transition: none;
+      }
+
+      .bloom-intro-image {
+        transition: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const previousStart = start;
+
+  function wait(ms) {
+    return new Promise(resolve => {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  start = async function(n) {
+
+    const saved = state.puzzles[n];
+
+    const count = gridSize(n) ** 2;
+
+    const hasSavedPuzzle =
+      Array.isArray(saved) &&
+      saved.length === count &&
+      new Set(saved).size === count &&
+      saved.every(v =>
+        Number.isInteger(v) &&
+        v >= 0 && v < count
+      ) &&
+      !saved.every((v, i) => v === i);
+
+    const board = $("board");
+
+    board.classList.remove("bloom-intro");
+
+    const loading = previousStart(n);
+    const currentSession = session;
+
+    await loading;
+
+    if (session !== currentSession ||
+        level !== n ||
+        !ready ||
+        finished ||
+        hasSavedPuzzle ||
+        $("game").hidden) return;
+
+    const shuffledOrder = order.slice();
+
+    ready = false;
+    selected = null;
+    dragging = false;
+
+    $("hint").disabled = true;
+    $("preview").disabled = true;
+
+    board.classList.add("bloom-intro");
+
+    // Resmi tamamlanmış haliyle oluştur.
+
+    order = Array.from(
+      {length: size * size},
+      (_, i) => i
+    );
+
+    renderPuzzle();
+
+    const fullImage =
+      document.createElement("div");
+
+    fullImage.className = "bloom-intro-image";
+
+    fullImage.style.backgroundImage =
+      `url("${source}")`;
+
+    board.appendChild(fullImage);
+
+    notify("Eseri dikkatlice incele...");
+
+    function active() {
+      return session === currentSession &&
+        !$("game").hidden;
+    }
+
+    function cleanup() {
+      fullImage.remove();
+
+      if (session === currentSession) {
+        board.classList.remove("bloom-intro");
+      }
+    }
+
+    // 3 saniye ücretsiz tam görsel.
+
+    await wait(3000);
+
+    if (!active()) {
+      cleanup();
+      return;
+    }
+
+    // Altın çizgilerle parçalara ayrılma.
+
+    notify("Eser parçalara ayrılıyor...");
+
+    fullImage.style.opacity = "0";
+
+    bloomTone(523.25, .4, .035);
+    bloomTone(783.99, .4, .025, .15);
+
+    await wait(500);
+
+    if (!active()) {
+      cleanup();
+      return;
+    }
+
+    fullImage.remove();
+
+    // Parçaları yeni konumlarına taşı.
+
+    notify("Parçalar karıştırılıyor...");
+
+    board.getBoundingClientRect();
+
+    tiles.forEach((tile, piece) => {
+
+      const position =
+        shuffledOrder.indexOf(piece);
+
+      tile.style.left =
+        position % size * 100 / size + "%";
+
+      tile.style.top =
+        Math.floor(position / size) *
+        100 / size + "%";
+
+    });
+
+    [392, 523.25, 659.25, 783.99]
+      .forEach((freq, i) => {
+
+        bloomTone(
+          freq, .3, .025, i * .15
+        );
+
+      });
+
+    await wait(1050);
+
+    if (!active()) {
+      cleanup();
+      return;
+    }
+
+    // Gerçek oyun tahtasını etkinleştir.
+
+    order = shuffledOrder.slice();
+
+    board.classList.remove("bloom-intro");
+
+    renderPuzzle();
+
+    state.puzzles[level] = order.slice();
+
+    ready = true;
+
+    $("hint").disabled = false;
+    $("preview").disabled = false;
+
+    save();
+
+    notify("Parçaları sürükleyerek yer değiştir.");
+
+    bloomTone(1046.50, .35, .035);
+
+  };
+
+  // Ana ekrana dönülürse animasyonu temizle.
+
+  const previousHome = home;
+
+  home = function() {
+
+    $("board").classList.remove("bloom-intro");
+
+    const image = document.querySelector(
+      ".bloom-intro-image"
+    );
+
+    if (image) image.remove();
+
+    previousHome();
+
+  };
+
+  $("back").onclick = home;
+  $("success-home").onclick = home;
+
+})();
