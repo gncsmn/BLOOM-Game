@@ -1032,3 +1032,81 @@ swap = function(a, b) {
     });
   }
 });
+
+// BLOOM - Arka plan muzigi
+
+let bloomMusic = true;
+let bloomMusicTimer = null;
+let bloomMusicStep = 0;
+
+const bloomMelody = [
+  261.63, 329.63, 392.00, 493.88,
+  220.00, 329.63, 440.00, 493.88,
+  174.61, 261.63, 349.23, 440.00,
+  196.00, 293.66, 392.00, 493.88
+];
+
+function bloomMusicNote(freq) {
+  if (!bloomMusic || !bloomAudio ||
+      bloomAudio.state !== "running" ||
+      document.hidden) return;
+
+  const t = bloomAudio.currentTime;
+  const osc = bloomAudio.createOscillator();
+  const gain = bloomAudio.createGain();
+
+  osc.type = "sine";
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(
+    0.018, t + 0.08
+  );
+  gain.gain.exponentialRampToValueAtTime(
+    0.001, t + 2.8
+  );
+
+  osc.connect(gain);
+  gain.connect(bloomAudio.destination);
+
+  osc.start(t);
+  osc.stop(t + 3);
+}
+
+function startBloomMusic() {
+  if (!bloomMusic || bloomMusicTimer !== null) return;
+
+  bloomMusicTimer = setInterval(() => {
+    if (!bloomMusic || document.hidden) return;
+
+    bloomMusicNote(
+      bloomMelody[bloomMusicStep % bloomMelody.length]
+    );
+
+    if (bloomMusicStep % 4 === 0) {
+      bloomMusicNote(
+        bloomMelody[bloomMusicStep % bloomMelody.length] / 2
+      );
+    }
+
+    bloomMusicStep++;
+  }, 950);
+}
+
+function stopBloomMusic() {
+  clearInterval(bloomMusicTimer);
+  bloomMusicTimer = null;
+}
+
+document.addEventListener("pointerdown", () => {
+  initBloomAudio();
+  startBloomMusic();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopBloomMusic();
+  } else {
+    startBloomMusic();
+  }
+});
