@@ -1911,3 +1911,326 @@ renderHome();
   });
 
 })();
+// BLOOM — Developer Test Mode
+
+(function installDeveloperMode() {
+
+  const isWebTest =
+    location.hostname === "gncsmn.github.io" &&
+    new URLSearchParams(location.search)
+      .get("developer") === "1";
+
+  if (!isWebTest) return;
+
+  // Normal oyuncu kayıtlarını koru.
+  state = {
+    points: 999999,
+    unlocked: 250,
+    completed: [],
+    puzzles: {}
+  };
+
+  save = function() {
+    $("points").textContent = "∞";
+    $("game-points").textContent = "∞";
+  };
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #bloom-dev-button {
+      position: fixed;
+      right: 12px;
+      bottom: 100px;
+      z-index: 9500;
+      padding: 12px 16px;
+      border: 1px solid #eac58a;
+      border-radius: 14px;
+      background: #321743;
+      color: #ffdc91;
+      font-weight: bold;
+      box-shadow: 0 4px 20px #0008;
+    }
+
+    #bloom-dev-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: #12091eeF;
+      padding: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #bloom-dev-panel[hidden] {
+      display: none !important;
+    }
+
+    .dev-inner {
+      width: 100%;
+      max-width: 400px;
+      padding: 24px;
+      border: 1px solid #eac58a;
+      border-radius: 22px;
+      background: linear-gradient(
+        145deg,#49265d,#21102f
+      );
+      color: #fff0dc;
+      box-sizing: border-box;
+    }
+
+    .dev-inner h2 {
+      color: #ffdc91;
+      font-family: Georgia,serif;
+      text-align: center;
+      font-size: 23px;
+    }
+
+    .dev-inner p {
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    #dev-level {
+      width: 100%;
+      padding: 15px;
+      margin: 12px 0;
+      border: 1px solid #d9b578;
+      border-radius: 12px;
+      background: #21102f;
+      color: #ffdc91;
+      font-size: 20px;
+      box-sizing: border-box;
+    }
+
+    .dev-inner button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 10px;
+      border: 1px solid #eac58a;
+      border-radius: 12px;
+      background: #d9b578;
+      color: #24132f;
+      font-weight: bold;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const button = document.createElement("button");
+
+  button.id = "bloom-dev-button";
+  button.textContent = "DEV";
+
+  document.body.appendChild(button);
+
+  const panel = document.createElement("section");
+
+  panel.id = "bloom-dev-panel";
+  panel.hidden = true;
+
+  panel.innerHTML = `
+    <div class="dev-inner">
+      <h2>BLOOM DEVELOPER</h2>
+
+      <p>
+        ✓ Sınırsız BP<br>
+        ✓ Sınırsız ipucu<br>
+        ✓ Sınırsız görsel<br>
+        ✓ 250 bölüme erişim<br>
+        ✓ Normal kayıtlar korunuyor
+      </p>
+
+      <label for="dev-level">
+        Test edilecek bölüm
+      </label>
+
+      <input id="dev-level"
+        type="number"
+        min="1"
+        max="250"
+        value="1">
+
+      <button id="dev-start">
+        BÖLÜMÜ BAŞLAT
+      </button>
+
+      <button id="dev-restart">
+        BÖLÜMÜ SIFIRLA
+      </button>
+
+      <button id="dev-close">
+        PANELİ KAPAT
+      </button>
+
+      <button id="dev-exit">
+        TEST MODUNDAN ÇIK
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(panel);
+
+  // İlk yayın sınırını sadece web testinde kaldır.
+  // Orijinal motoru koruyarak test bölümü yükle.
+
+  start = async function(n) {
+
+    if (!Number.isInteger(n) ||
+        n < 1 || n > 250) return;
+
+    const currentSession = ++session;
+
+    level = n;
+    size = gridSize(n);
+
+    ready = false;
+    finished = false;
+    dragging = false;
+    selected = null;
+
+    state.points = 999999;
+
+    $("home").hidden = true;
+    $("game").hidden = false;
+    $("success-modal").hidden = true;
+    $("art-modal").hidden = true;
+
+    clearTimeout(previewTimer);
+
+    $("level").textContent = number(n);
+    $("boss-indicator").hidden = !isBoss(n);
+
+    $("board").innerHTML = "";
+    $("next").hidden = true;
+    $("hint").disabled = true;
+    $("preview").disabled = true;
+
+    notify("Test eseri yükleniyor...");
+
+    window.scrollTo(0, 0);
+
+    try {
+
+      const loaded = await loadImage(imagePath(n));
+
+      if (currentSession !== session) return;
+
+      source = loaded;
+
+    } catch (e) {
+
+      if (currentSession !== session) return;
+
+      notify("Bu bölümün görseli henüz yüklenmedi.");
+      return;
+    }
+
+    const saved = state.puzzles[n];
+
+    order = Array.isArray(saved) &&
+      saved.length === size * size
+      ? saved.slice()
+      : shuffle(size * size);
+
+    ready = true;
+
+    $("hint").disabled = false;
+    $("preview").disabled = false;
+
+    renderPuzzle();
+
+    state.puzzles[n] = order.slice();
+
+    save();
+
+    notify("Geliştirici modu aktif.");
+  };
+
+  renderHome = function() {
+    originalRenderHome();
+    save();
+  };
+
+  const oldHint = $("hint").onclick;
+  const oldPreview = $("preview").onclick;
+
+  $("hint").onclick = function() {
+    state.points = 999999;
+    oldHint();
+    save();
+  };
+
+  $("preview").onclick = function() {
+    state.points = 999999;
+    oldPreview();
+    save();
+  };
+
+  function devNext() {
+    if (level < 250) start(level + 1);
+    else home();
+  }
+
+  $("next").onclick = devNext;
+  $("success-next").onclick = devNext;
+
+  const devComplete = checkComplete;
+
+  checkComplete = function() {
+    devComplete();
+
+    if (finished) {
+      $("success-next").hidden = level >= 250;
+    }
+  };
+
+  button.onclick = () => {
+    $("dev-level").value = level;
+    panel.hidden = false;
+  };
+
+  $("dev-close").onclick = () => {
+    panel.hidden = true;
+  };
+
+  $("dev-start").onclick = () => {
+
+    const n = Number($("dev-level").value);
+
+    if (!Number.isInteger(n) ||
+        n < 1 || n > 250) return;
+
+    panel.hidden = true;
+    start(n);
+  };
+
+  $("dev-restart").onclick = () => {
+
+    const n = Number($("dev-level").value);
+
+    if (!Number.isInteger(n) ||
+        n < 1 || n > 250) return;
+
+    delete state.puzzles[n];
+
+    panel.hidden = true;
+    start(n);
+  };
+
+  $("dev-exit").onclick = () => {
+
+    const url = new URL(location.href);
+
+    url.searchParams.delete("developer");
+
+    location.replace(url.href);
+  };
+
+  map = 1;
+
+  renderHome();
+  save();
+
+})();
