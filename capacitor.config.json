@@ -1,0 +1,11 @@
+
+{
+  "appId": "com.gncsmn.bloom",
+  "appName": "BLOOM",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#160d24",
+    "contentInset": "automatic",
+    "scrollEnabled": true
+  }
+}
