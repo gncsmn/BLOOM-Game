@@ -3286,3 +3286,151 @@ renderHome();
   });
 
 })();
+// BLOOM — Premium Welcome Menu
+
+(function installWelcomeMenu() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #bloom-welcome {
+      z-index: 9999;
+    }
+
+    #bloom-store {
+      z-index: 11000 !important;
+      box-sizing: border-box;
+    }
+
+    .welcome-menu {
+      position: absolute;
+      top: 88%;
+      left: 7%;
+      width: 86%;
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .welcome-menu button {
+      min-height: 40px;
+      padding: 10px 4px;
+      border-radius: 12px;
+      font-family: Georgia, serif;
+      font-size: clamp(10px, 2.8vw, 14px);
+      font-weight: bold;
+      letter-spacing: .4px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #welcome-market {
+      color: #ffe1a6;
+      border: 1.5px solid #eac27e;
+      background: linear-gradient(
+        145deg,
+        #763b8c,
+        #32133f
+      );
+      box-shadow:
+        inset 0 1px 2px #ffffff33,
+        0 4px 12px #0008;
+    }
+
+    #welcome-premium {
+      color: #39203a;
+      border: 1.5px solid #fff0b5;
+      background: linear-gradient(
+        145deg,
+        #fff0b5,
+        #e1b15d,
+        #ba8036
+      );
+      box-shadow:
+        inset 0 1px 3px #ffffff99,
+        0 0 15px #ffce6555,
+        0 4px 12px #0008;
+    }
+
+    .welcome-menu button:active {
+      transform: scale(.97);
+      filter: brightness(1.15);
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const art = $("welcome-art");
+
+  if (!art) return;
+
+  const menu = document.createElement("div");
+
+  menu.className = "welcome-menu";
+
+  menu.innerHTML = `
+    <button id="welcome-market">
+      ✦ MARKET
+    </button>
+
+    <button id="welcome-premium">
+      REKLAMSIZ OYNA
+    </button>
+  `;
+
+  art.appendChild(menu);
+
+  function openWelcomeStore(premium) {
+
+    initBloomAudio();
+    startBloomMusic();
+
+    const store = $("bloom-store");
+
+    if (!store) return;
+
+    const balance = $("store-bp");
+
+    if (balance) {
+      balance.textContent =
+        state.points.toLocaleString("tr-TR") + " BP";
+    }
+
+    $("store-status").textContent =
+      "Mağaza ön izleme sürümü. " +
+      "Ödeme sistemi henüz aktif değil.";
+
+    store.hidden = false;
+    store.scrollTop = 0;
+
+    if (premium) {
+
+      requestAnimationFrame(() => {
+
+        const section = store.querySelector(
+          ".store-premium"
+        );
+
+        if (section) {
+          section.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+        }
+
+      });
+
+    }
+
+  }
+
+  $("welcome-market").onclick = () => {
+    openWelcomeStore(false);
+  };
+
+  $("welcome-premium").onclick = () => {
+    openWelcomeStore(true);
+  };
+
+})();
