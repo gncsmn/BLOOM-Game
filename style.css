@@ -1042,3 +1042,34 @@ h2 {
     transition: none !important;
   }
 }
+
+/* BLOOM — Full Screen Welcome */
+
+#bloom-welcome {
+  width: 100% !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+#welcome-art {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  background-size: 100% 100% !important;
+  background-position: center !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+#welcome-play {
+  left: 17% !important;
+  top: 78.7% !important;
+  width: 66% !important;
+  height: 8% !important;
+}
+
+body:has(#bloom-welcome) {
+  overflow: hidden;
+}
