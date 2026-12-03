@@ -481,3 +481,35 @@ button:active {
   padding: 8px;
   font-size: 18px;
 }
+/* BLOOM - Genis puzzle ekrani */
+
+#game {
+  padding: 8px 10px;
+  gap: 4px;
+}
+
+#game #board {
+  width: min(100%, 460px, 49dvh) !important;
+  margin: 8px auto;
+}
+
+#game .game-header {
+  margin-bottom: 4px;
+}
+
+#game #message {
+  margin: 6px 0;
+}
+
+#game .tools {
+  width: 100%;
+  gap: 12px;
+  margin: 6px auto;
+}
+
+#game .tools button {
+  flex: 1;
+  max-width: 180px;
+  padding: 12px;
+}
+
