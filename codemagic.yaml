@@ -1,13 +1,19 @@
 
 workflows:
   bloom-ios:
-    name: BLOOM iOS Test Build
+    name: BLOOM iOS TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
+
+    integrations:
+      app_store_connect: BLOOM
 
     environment:
       node: 22
       xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.gncsmn.bloom
 
     scripts:
       - name: Install dependencies
@@ -28,9 +34,7 @@ workflows:
       - name: Install BLOOM app icon
         script: |
           ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
-
           mkdir -p "$ICON_DIR"
-
           cp BLOOM-AppIcon.png "$ICON_DIR/AppIcon-512@2x.png"
 
           cat > "$ICON_DIR/Contents.json" <<'EOF'
@@ -50,17 +54,27 @@ workflows:
           }
           EOF
 
-      - name: Build BLOOM iOS
+      - name: Set up code signing
         script: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            build
+          xcode-project use-profiles
+
+      - name: Set build number
+        script: |
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUMBER"
+
+      - name: Build BLOOM IPA
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
 
     artifacts:
-      - build/Build/Products/Release-iphoneos/*.app
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
