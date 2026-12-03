@@ -827,3 +827,27 @@ renderHome = function() {
 };
 
 decorateBossLevels();
+
+// BLOOM - BOSS gorunum duzeltmesi
+
+decorateBossLevels = function() {
+  document.querySelectorAll("#home button").forEach(btn => {
+    const n = parseInt(btn.textContent.trim(), 10);
+
+    if (!Number.isInteger(n) || n < 10 || n % 10 !== 0) return;
+
+    btn.style.background = "linear-gradient(145deg,#98702b,#39210d)";
+    btn.style.border = "3px solid #f5d58a";
+    btn.style.color = "#ffe4a0";
+    btn.style.boxShadow = "0 0 18px #d4af3788";
+    btn.style.opacity = "1";
+
+    btn.innerHTML = `
+      <span style="display:block;font-size:17px">♛</span>
+      <span style="display:block;font-size:18px">${n}</span>
+      <span style="display:block;font-size:9px">BOSS ${btn.disabled ? "🔒" : ""}</span>
+    `;
+  });
+};
+
+decorateBossLevels();
