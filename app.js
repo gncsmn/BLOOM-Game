@@ -2727,3 +2727,279 @@ renderHome();
   $("success-home").onclick = home;
 
 })();
+// BLOOM — Premium Animated Hint
+
+(function installAnimatedHint() {
+
+  const HINT_COST = 75;
+
+  const developerMode =
+    location.hostname === "gncsmn.github.io" &&
+    new URLSearchParams(location.search)
+      .get("developer") === "1";
+
+  let hintActive = false;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #board.bloom-hint-active {
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #board .hint-source {
+      z-index: 25 !important;
+      animation: bloomHintGlow .65s
+        ease-in-out infinite alternate;
+      outline: 3px solid #ffe19a;
+      outline-offset: -3px;
+    }
+
+    #board .hint-target {
+      z-index: 24 !important;
+      outline: 3px solid #ffffff;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 20px #ffda8099;
+    }
+
+    #board .hint-moving {
+      transition:
+        left .8s cubic-bezier(.22,.61,.36,1),
+        top .8s cubic-bezier(.22,.61,.36,1);
+    }
+
+    #board .hint-arrived {
+      z-index: 25 !important;
+      animation: bloomHintArrival 1s ease;
+    }
+
+    @keyframes bloomHintGlow {
+      from {
+        filter: brightness(1.05);
+        box-shadow: 0 0 8px #ffcf70;
+      }
+
+      to {
+        filter: brightness(1.4);
+        box-shadow: 0 0 25px #ffdf91;
+      }
+    }
+
+    @keyframes bloomHintArrival {
+      0%,100% {
+        filter: brightness(1);
+      }
+
+      50% {
+        filter: brightness(1.4);
+        box-shadow: inset 0 0 20px #ffdf91;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #board .hint-source,
+      #board .hint-arrived {
+        animation: none;
+      }
+
+      #board .hint-moving {
+        transition: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  function wait(ms) {
+    return new Promise(resolve => {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  function moveTile(tile, position) {
+
+    tile.style.left =
+      position % size * 100 / size + "%";
+
+    tile.style.top =
+      Math.floor(position / size) *
+      100 / size + "%";
+
+  }
+
+  $("hint").onclick = async function() {
+
+    if (!ready || finished ||
+        dragging || hintActive) return;
+
+    if (!developerMode &&
+        state.points < HINT_COST) {
+
+      notify("İpucu için 75 BP gerekiyor.");
+      return;
+
+    }
+
+    const target = order.findIndex(
+      (piece, position) => piece !== position
+    );
+
+    if (target === -1) return;
+
+    const from = order.indexOf(target);
+
+    if (from === -1) return;
+
+    const currentSession = session;
+
+    const board = $("board");
+
+    hintActive = true;
+    ready = false;
+    selected = null;
+
+    renderPuzzle();
+
+    $("hint").disabled = true;
+    $("preview").disabled = true;
+
+    board.classList.add("bloom-hint-active");
+
+    const sourceTile = tiles[from];
+    const targetTile = tiles[target];
+
+    function active() {
+      return session === currentSession &&
+        !$("game").hidden;
+    }
+
+    try {
+
+      // 1. Aranan parçayı göster.
+
+      sourceTile.classList.add("hint-source");
+
+      notify("Aradığın parça burada...");
+
+      bloomTone(659.25, .35, .045);
+
+      await wait(800);
+
+      if (!active()) return;
+
+      // 2. Doğru konumu aydınlat.
+
+      targetTile.classList.add("hint-target");
+
+      notify("Parçanın doğru konumu...");
+
+      bloomTone(783.99, .35, .035);
+
+      await wait(500);
+
+      if (!active()) return;
+
+      // 3. İki parçayı yavaşça yer değiştir.
+
+      sourceTile.classList.add("hint-moving");
+      targetTile.classList.add("hint-moving");
+
+      board.getBoundingClientRect();
+
+      moveTile(sourceTile, target);
+      moveTile(targetTile, from);
+
+      notify("Parça doğru yerine taşınıyor...");
+
+      await wait(850);
+
+      if (!active()) return;
+
+      // 4. Hamleyi kaydet ve BP düş.
+
+      if (!developerMode) {
+        state.points -= HINT_COST;
+      }
+
+      [order[from], order[target]] =
+        [order[target], order[from]];
+
+      state.puzzles[level] = order.slice();
+
+      save();
+      renderPuzzle();
+
+      tiles[target].classList.add(
+        "hint-arrived"
+      );
+
+      notify("Doğru konum bulundu!");
+
+      bloomSound("correct");
+
+      await wait(1000);
+
+      if (!active()) return;
+
+      tiles[target].classList.remove(
+        "hint-arrived"
+      );
+
+      ready = true;
+
+      if (order.every((v, i) => v === i)) {
+
+        checkComplete();
+
+      } else {
+
+        notify(
+          "Parçaları sürükleyerek yer değiştir."
+        );
+
+      }
+
+    } finally {
+
+      hintActive = false;
+
+      if (active()) {
+
+        board.classList.remove(
+          "bloom-hint-active"
+        );
+
+        if (!finished) {
+
+          ready = true;
+
+          $("hint").disabled = false;
+          $("preview").disabled = false;
+
+        }
+
+      }
+
+    }
+
+  };
+
+  const previousHome = home;
+
+  home = function() {
+
+    hintActive = false;
+
+    $("board").classList.remove(
+      "bloom-hint-active"
+    );
+
+    previousHome();
+
+  };
+
+  $("back").onclick = home;
+  $("success-home").onclick = home;
+
+})();
