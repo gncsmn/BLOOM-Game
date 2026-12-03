@@ -703,3 +703,64 @@ $("next").onclick = () => {
 };
 
 renderHome();
+
+// BLOOM - Sade oyun ekrani
+
+const topbar = document.querySelector(".topbar");
+const wallet = document.querySelector(".wallet");
+const gameHeader = document.querySelector(".game-header");
+
+const mobileStyle = document.createElement("style");
+
+mobileStyle.textContent = `
+  #timer {
+    display: none !important;
+  }
+
+  #game .wallet {
+    font-size: 12px;
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+
+  #game .game-header {
+    min-height: 54px;
+  }
+
+  #game #board {
+    width: min(100%, 420px, 44dvh);
+  }
+`;
+
+document.head.appendChild(mobileStyle);
+
+function updateGameLayout() {
+  const playing = !$("game").hidden;
+
+  if (playing) {
+    gameHeader.appendChild(wallet);
+    topbar.hidden = true;
+    clearInterval(timer);
+  } else {
+    topbar.appendChild(wallet);
+    topbar.hidden = false;
+  }
+}
+
+const layoutObserver = new MutationObserver(
+  updateGameLayout
+);
+
+layoutObserver.observe($("game"), {
+  attributes: true,
+  attributeFilter: ["hidden"]
+});
+
+const originalUpdateTimer = updateTimer;
+
+updateTimer = function () {
+  clearInterval(timer);
+};
+
+updateGameLayout();
+
