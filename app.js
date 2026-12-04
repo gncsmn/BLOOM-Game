@@ -5803,3 +5803,483 @@ renderHome();
   });
 
 })();
+// BLOOM — Premium Settings
+
+(function installPremiumSettings() {
+
+  const SETTINGS_KEY = "bloom_settings_v1";
+
+  let preferences = {
+    music: true,
+    sound: true,
+    vibration: true
+  };
+
+  try {
+    preferences = {
+      ...preferences,
+      ...JSON.parse(
+        localStorage.getItem(SETTINGS_KEY)
+        || "{}"
+      )
+    };
+  } catch (error) {}
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #bloom-settings {
+      position: fixed;
+      inset: 0;
+      z-index: 11900;
+      overflow-y: auto;
+      padding: 20px 16px;
+      padding-top: max(
+        20px,env(safe-area-inset-top)
+      );
+      padding-bottom: max(
+        24px,env(safe-area-inset-bottom)
+      );
+      background:
+        linear-gradient(
+          #210d2999,
+          #210d29dd,
+          #190b22ee
+        ),
+        url("bloom-background.jpg")
+        center / cover no-repeat;
+      color: #ffe0a6;
+    }
+
+    #bloom-settings[hidden] {
+      display: none !important;
+    }
+
+    .bloom-settings-inner {
+      max-width: 480px;
+      margin: auto;
+    }
+
+    .bloom-settings-header {
+      position: relative;
+      text-align: center;
+      padding: 10px 0 20px;
+    }
+
+    .bloom-settings-header h2 {
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: 36px;
+      margin: 0;
+      color: #ffe0a2;
+    }
+
+    #bloom-settings-close {
+      position: absolute;
+      right: 0;
+      top: 5px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid #e8bd7c;
+      border-radius: 50%;
+      background: linear-gradient(
+        145deg,#68304f,#29102f
+      );
+      color: #ffe0a2;
+      font-size: 24px;
+    }
+
+    .bloom-settings-group {
+      padding: 5px 14px;
+      margin-bottom: 17px;
+      border: 1.5px solid #d9ae69;
+      border-radius: 20px;
+      background: linear-gradient(
+        145deg,#53203ef5,#210d29f5
+      );
+      box-shadow: 0 5px 18px #0005;
+    }
+
+    .bloom-settings-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: #e8bd7c;
+      margin: 15px 5px 10px;
+    }
+
+    .bloom-setting-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 55px;
+      border-bottom: 1px solid #e8bd7c22;
+      font-size: 14px;
+      color: #ffe5c5;
+    }
+
+    .bloom-setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .bloom-setting-icon {
+      width: 25px;
+      text-align: center;
+      font-size: 22px;
+      color: #efc77d;
+    }
+
+    .bloom-setting-name {
+      flex: 1;
+    }
+
+    .bloom-setting-switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+      border-radius: 30px;
+      border: 1px solid #b68b56;
+      background: #25112f;
+      transition: background .2s;
+    }
+
+    .bloom-setting-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #b39bba;
+      transition: transform .2s;
+    }
+
+    .bloom-setting-switch.on {
+      background: linear-gradient(
+        145deg,#c14fbd,#731b79
+      );
+    }
+
+    .bloom-setting-switch.on::after {
+      transform: translateX(20px);
+      background: #ffe0a2;
+    }
+
+    .bloom-setting-link {
+      width: 100%;
+      background: transparent;
+      text-align: left;
+      padding: 0;
+    }
+
+    .bloom-setting-arrow {
+      color: #e8bd7c;
+      font-size: 23px;
+    }
+
+    .bloom-settings-brand {
+      text-align: center;
+      margin: 26px 0 12px;
+    }
+
+    .bloom-settings-brand svg {
+      width: 75px;
+      height: 60px;
+      margin-bottom: 8px;
+    }
+
+    .bloom-settings-brand strong {
+      display: block;
+      font-family: Georgia,serif;
+      font-size: 26px;
+      letter-spacing: 8px;
+      font-weight: 400;
+    }
+
+    .bloom-settings-brand small {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 3px;
+      margin-top: 6px;
+      color: #d9ae69;
+    }
+
+    .bloom-settings-version {
+      font-size: 11px;
+      color: #bfa7c5;
+      margin-top: 18px;
+    }
+
+    #bloom-settings-status {
+      text-align: center;
+      font-size: 12px;
+      color: #ffe0a2;
+      padding: 8px;
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  const panel = document.createElement("section");
+
+  panel.id = "bloom-settings";
+  panel.hidden = true;
+
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.setAttribute("aria-label","Ayarlar");
+
+  const brand = document.querySelector(
+    "#home .brand"
+  );
+
+  const logo = brand
+    ? brand.innerHTML
+    : "✧";
+
+  panel.innerHTML = `
+
+    <div class="bloom-settings-inner">
+
+      <div class="bloom-settings-header">
+
+        <h2>❧ Ayarlar ❧</h2>
+
+        <button id="bloom-settings-close"
+          aria-label="Kapat">×</button>
+
+      </div>
+
+      <div class="bloom-settings-label">
+        SES VE DENEYİM
+      </div>
+
+      <div class="bloom-settings-group">
+
+        ${[
+          ["music","♫","Oyun Müziği"],
+          ["sound","♪","Ses Efektleri"],
+          ["vibration","◈","Titreşim"]
+        ].map(([key,icon,name]) => `
+
+          <div class="bloom-setting-row">
+
+            <span class="bloom-setting-icon">
+              ${icon}
+            </span>
+
+            <span class="bloom-setting-name">
+              ${name}
+            </span>
+
+            <button
+              class="bloom-setting-switch"
+              data-setting="${key}"
+              role="switch"
+              aria-label="${name}">
+            </button>
+
+          </div>
+
+        `).join("")}
+
+      </div>
+
+      <div class="bloom-settings-label">
+        PREMIUM VE DESTEK
+      </div>
+
+      <div class="bloom-settings-group">
+
+        ${[
+          ["premium","♛","BLOOM Premium"],
+          ["restore","↻","Satın Alımları Geri Yükle"],
+          ["privacy","◇","Gizlilik Politikası"],
+          ["terms","▤","Kullanım Koşulları"],
+          ["contact","✉","Bize Ulaşın"]
+        ].map(([key,icon,name]) => `
+
+          <button
+            class="bloom-setting-row bloom-setting-link"
+            data-action="${key}">
+
+            <span class="bloom-setting-icon">
+              ${icon}
+            </span>
+
+            <span class="bloom-setting-name">
+              ${name}
+            </span>
+
+            <span class="bloom-setting-arrow">
+              ›
+            </span>
+
+          </button>
+
+        `).join("")}
+
+      </div>
+
+      <div id="bloom-settings-status"
+        role="status"></div>
+
+      <div class="bloom-settings-brand">
+
+        ${logo}
+
+        <strong>BLOOM</strong>
+        <small>ORIGINALS</small>
+
+        <div class="bloom-settings-version">
+          Versiyon 1.0
+        </div>
+
+      </div>
+
+    </div>
+
+  `;
+
+  document.body.appendChild(panel);
+
+  function updateSwitches() {
+
+    panel.querySelectorAll(
+      "[data-setting]"
+    ).forEach(button => {
+
+      const enabled =
+        !!preferences[button.dataset.setting];
+
+      button.classList.toggle(
+        "on",enabled
+      );
+
+      button.setAttribute(
+        "aria-checked",String(enabled)
+      );
+
+    });
+
+  }
+
+  panel.querySelectorAll(
+    "[data-setting]"
+  ).forEach(button => {
+
+    button.onclick = () => {
+
+      const key = button.dataset.setting;
+
+      preferences[key] = !preferences[key];
+
+      try {
+        localStorage.setItem(
+          SETTINGS_KEY,
+          JSON.stringify(preferences)
+        );
+      } catch (error) {}
+
+      updateSwitches();
+
+    };
+
+  });
+
+  function openSettings() {
+
+    updateSwitches();
+
+    document.getElementById(
+      "bloom-settings-status"
+    ).textContent = "";
+
+    panel.hidden = false;
+    panel.scrollTop = 0;
+
+  }
+
+  document.getElementById(
+    "bloom-settings-close"
+  ).onclick = () => {
+
+    panel.hidden = true;
+
+  };
+
+  const settingsButton =
+    document.querySelector(
+      "#home .topbar .icon-button"
+    );
+
+  if (settingsButton) {
+
+    settingsButton.addEventListener(
+      "click",
+      event => {
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        openSettings();
+
+      },
+      true
+    );
+
+  }
+
+  panel.querySelectorAll(
+    "[data-action]"
+  ).forEach(button => {
+
+    button.onclick = () => {
+
+      const action = button.dataset.action;
+
+      const status = document.getElementById(
+        "bloom-settings-status"
+      );
+
+      if (action === "premium") {
+
+        const storeButton =
+          document.querySelector(
+            ".bloom-store-plus"
+          );
+
+        if (storeButton) {
+          panel.hidden = true;
+          storeButton.click();
+        }
+
+        return;
+
+      }
+
+      const messages = {
+        restore:
+          "Satın alma sistemi henüz etkin değil.",
+        privacy:
+          "Gizlilik politikası hazırlanıyor.",
+        terms:
+          "Kullanım koşulları hazırlanıyor.",
+        contact:
+          "Destek bağlantısı hazırlanıyor."
+      };
+
+      status.textContent =
+        messages[action] || "";
+
+    };
+
+  });
+
+  updateSwitches();
+
+})();
