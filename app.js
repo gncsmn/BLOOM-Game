@@ -6686,3 +6686,133 @@ renderHome();
   }
 
 })();
+// BLOOM — Legal and Support Links
+
+(function connectBloomLegalPages() {
+
+  const base =
+    "https://gncsmn.github.io/BLOOM-Game/";
+
+  const links = {
+
+    privacy: base + "privacy.html",
+
+    terms: base + "terms.html",
+
+    contact:
+      "mailto:aligncsmn@icloud.com"
+      + "?subject=BLOOM%20Destek"
+
+  };
+
+  const panel = document.getElementById(
+    "bloom-settings"
+  );
+
+  if (!panel) return;
+
+  async function openExternal(url) {
+
+    try {
+
+      const capacitor = window.Capacitor;
+
+      const browser =
+        capacitor?.Plugins?.Browser;
+
+      if (
+        browser &&
+        url.startsWith("https://")
+      ) {
+
+        await browser.open({url});
+
+        return;
+
+      }
+
+      if (url.startsWith("mailto:")) {
+
+        window.location.href = url;
+
+        return;
+
+      }
+
+      window.open(url,"_blank");
+
+    } catch (error) {
+
+      const status =
+        document.getElementById(
+          "bloom-settings-status"
+        );
+
+      if (status) {
+
+        status.textContent =
+          "Bağlantı açılamadı. "
+          + "aligncsmn@icloud.com";
+
+      }
+
+    }
+
+  }
+
+  panel.querySelectorAll(
+    "[data-action]"
+  ).forEach(button => {
+
+    const action = button.dataset.action;
+
+    if (!links[action]) return;
+
+    button.onclick = () => {
+
+      openExternal(links[action]);
+
+    };
+
+  });
+
+  const supportButton =
+    document.createElement("button");
+
+  supportButton.className =
+    "bloom-setting-row bloom-setting-link";
+
+  supportButton.innerHTML = `
+
+    <span class="bloom-setting-icon">
+      ♧
+    </span>
+
+    <span class="bloom-setting-name">
+      Destek Merkezi
+    </span>
+
+    <span class="bloom-setting-arrow">
+      ›
+    </span>
+
+  `;
+
+  supportButton.onclick = () => {
+
+    openExternal(base + "support.html");
+
+  };
+
+  const contactButton =
+    panel.querySelector(
+      '[data-action="contact"]'
+    );
+
+  if (contactButton) {
+
+    contactButton.after(supportButton);
+
+  }
+
+})();
