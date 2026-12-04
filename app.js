@@ -3883,3 +3883,503 @@ renderHome();
   };
 
 })();
+// BLOOM — Royal Collections V3
+
+(function installRoyalCollections() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #home {
+      background:
+        radial-gradient(
+          ellipse at 0% 0%,
+          #7c245c44, transparent 35%
+        ),
+        radial-gradient(
+          ellipse at 100% 45%,
+          #71216c33, transparent 45%
+        ),
+        linear-gradient(
+          160deg,#260d29,#190b22 55%,#290e30
+        );
+
+      padding-bottom:
+        calc(85px + env(safe-area-inset-bottom));
+    }
+
+    #home .topbar {
+      min-height: 60px !important;
+      padding: 8px 16px !important;
+      padding-top:
+        max(8px,env(safe-area-inset-top)) !important;
+      background: #210d29ee;
+      border-bottom: 1px solid #d6a65c44;
+      box-shadow: none;
+    }
+
+    #home .brand {
+      width: 64px;
+      height: 48px;
+      font-size: 0 !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #home .brand svg {
+      width: 58px;
+      height: 46px;
+      filter: drop-shadow(0 0 8px #ffc66a55);
+    }
+
+    #home .wallet {
+      padding: 5px 9px;
+      min-height: 40px;
+      border-radius: 30px;
+      border: 1.5px solid #efc77d;
+      background: linear-gradient(
+        160deg,#65304f,#29102f 65%,#190b22
+      );
+      color: #fff0d2;
+    }
+
+    #home .bloom-store-plus {
+      border-radius: 50% !important;
+      background: linear-gradient(
+        145deg,#b842cc,#6b117e
+      ) !important;
+      border: 1px solid #f4cd8a !important;
+    }
+
+    #home .topbar .icon-button {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid #eac27c;
+      background: linear-gradient(
+        145deg,#683450,#29102f
+      );
+    }
+
+    #home .page {
+      padding: 12px 12px 20px;
+    }
+
+    #home .section-heading:not(.compact) {
+      margin: 4px 0 16px;
+      text-align: center;
+    }
+
+    #home .section-heading .eyebrow {
+      display: none;
+    }
+
+    #home h1 {
+      font-family: Georgia,serif;
+      font-size: clamp(28px,8vw,42px);
+      font-weight: 400;
+      font-style: italic;
+      letter-spacing: -1px;
+      color: #f5d49a;
+      margin: 0;
+      text-shadow: 0 2px 8px #0008;
+    }
+
+    #home .collection-selector {
+      gap: 6px;
+      margin-bottom: 15px;
+    }
+
+    #home .collection-selector button {
+      min-height: 49px;
+      border-radius: 16px 16px 12px 12px;
+      font-family: Georgia,serif;
+      font-size: 23px;
+      color: #e9c58e;
+      border: 1px solid #b68b56;
+      background: linear-gradient(
+        160deg,#48203c,#210d29
+      );
+      box-shadow:
+        inset 0 1px 2px #ffe2ad22,
+        0 4px 8px #0005;
+    }
+
+    #home .collection-selector button.active {
+      color: #fff0bb;
+      border: 2px solid #ffda91;
+      background: linear-gradient(
+        160deg,#e663eb,#8d1b9e 35%,#390b48
+      );
+      box-shadow:
+        inset 0 2px 3px #ffffff44,
+        0 0 13px #ffc66a66;
+    }
+
+    #home .collection-selector button:disabled {
+      opacity: .65;
+    }
+
+    #home .collection-cover {
+      min-height: clamp(190px,55vw,320px);
+      border-radius: 23px;
+      border: 2px solid #ffda91;
+      box-shadow:
+        0 0 0 2px #9d663c66,
+        0 0 18px #f3b75844,
+        0 8px 22px #0007;
+    }
+
+    #home .cover-shade {
+      background: linear-gradient(
+        180deg,
+        transparent 10%,
+        #210b2b22 35%,
+        #210b2bdd 85%,
+        #210b2bf5
+      );
+    }
+
+    #home .collection-details {
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+    }
+
+    #home .collection-details .eyebrow {
+      color: #f3c982;
+      font-size: 9px;
+      letter-spacing: 2px;
+    }
+
+    #home .collection-details h2 {
+      font-family: Georgia,serif;
+      font-size: clamp(24px,7vw,38px);
+      font-style: italic;
+      color: #ffe1a6;
+      margin: 6px 0 12px;
+    }
+
+    #home .progress-details {
+      color: #f0d9c7;
+      font-size: 11px;
+    }
+
+    #home .progress-track {
+      height: 8px;
+      border: 1px solid #d9ad67;
+      background: #17091eaa;
+    }
+
+    #home #progress-fill {
+      background: linear-gradient(
+        90deg,#b72cdb,#f981d7,#ffe1a0
+      );
+    }
+
+    #home .section-heading.compact {
+      margin: 19px 0 12px;
+      gap: 10px;
+    }
+
+    #home .section-heading.compact h2 {
+      font-family: Georgia,serif;
+      font-size: 25px;
+      font-style: italic;
+      color: #f6d49b;
+    }
+
+    #home .section-heading.compact span {
+      color: #e5c7b4;
+      font-size: 11px;
+    }
+
+    #home .level-grid {
+      grid-template-columns:
+        repeat(3,minmax(0,1fr));
+      gap: 9px;
+    }
+
+    #home .level-card {
+      aspect-ratio: 3 / 4;
+      border-radius: 14px;
+      border: 1.5px solid #dcb477;
+      box-shadow: 0 5px 12px #0006;
+    }
+
+    #home .level-card.current {
+      border: 2px solid #ffdf9b;
+      box-shadow: 0 0 14px #ffbe6366;
+    }
+
+    #home .card-overlay {
+      padding: 16px 5px 5px;
+      background: linear-gradient(
+        transparent,#190a22aa
+      );
+    }
+
+    #home .card-number {
+      font-family: Georgia,serif;
+      font-size: 17px;
+      color: #ffe3ae;
+      border: 1px solid #e8bd7c;
+      border-radius: 10px;
+      padding: 4px 7px;
+      background: linear-gradient(
+        145deg,#65304f,#2a102f
+      );
+    }
+
+    #home .card-status {
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+    }
+
+    #home .locked-content strong {
+      font-size: 23px;
+      color: #d9b982;
+    }
+
+    #home .locked-content small {
+      font-size: 8px;
+    }
+
+    #home .bottom-navigation {
+      width: min(calc(100% - 24px),626px);
+      bottom: max(8px,env(safe-area-inset-bottom));
+      padding: 4px;
+      gap: 4px;
+      border: 1.5px solid #d9ae69;
+      border-radius: 35px;
+      background: linear-gradient(
+        160deg,#48203f,#210d29
+      );
+      box-shadow:
+        0 5px 20px #0008,
+        inset 0 1px 2px #ffe0a522;
+    }
+
+    #home .nav-item {
+      min-height: 52px;
+      border-radius: 28px;
+      padding: 6px 2px;
+      gap: 4px;
+      font-size: 10px;
+      color: #e2c8b0;
+    }
+
+    #home .nav-item svg {
+      width: 25px;
+      height: 25px;
+      color: #efc77d;
+    }
+
+    #home .nav-item.active {
+      border: 1.5px solid #ffda91;
+      background: linear-gradient(
+        160deg,#c14fbd,#731b79,#3c1046
+      );
+      box-shadow:
+        inset 0 1px 3px #ffffff44,
+        0 0 10px #e6ad5b44;
+    }
+
+    .welcome-menu {
+      top: auto !important;
+      bottom: 1% !important;
+    }
+
+    @media (max-width:360px) {
+      #home .level-grid {
+        gap: 6px;
+      }
+
+      #home .card-number {
+        font-size: 14px;
+        padding: 3px 5px;
+      }
+
+      #home .card-status {
+        width: 19px;
+        height: 19px;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  // Altin lotus logosu
+
+  const brand = document.querySelector(
+    "#home .brand"
+  );
+
+  if (brand) {
+
+    brand.setAttribute("aria-label","BLOOM");
+
+    brand.innerHTML = `
+      <svg viewBox="0 0 100 75"
+        fill="none"
+        aria-hidden="true">
+
+        <defs>
+          <linearGradient id="royalLotusGold"
+            x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"
+              stop-color="#fff1b9"/>
+            <stop offset="50%"
+              stop-color="#eac477"/>
+            <stop offset="100%"
+              stop-color="#b77a32"/>
+          </linearGradient>
+        </defs>
+
+        <g stroke="url(#royalLotusGold)"
+          stroke-width="2.5"
+          stroke-linejoin="round">
+
+          <path d="M50 7
+            C25 31 30 48 50 61
+            C70 48 75 31 50 7Z"/>
+
+          <path d="M50 61
+            C22 58 15 39 17 21
+            C35 24 47 39 50 61Z"/>
+
+          <path d="M50 61
+            C78 58 85 39 83 21
+            C65 24 53 39 50 61Z"/>
+
+          <path d="M50 61
+            C26 73 9 57 3 44
+            C24 39 39 48 50 61Z"/>
+
+          <path d="M50 61
+            C74 73 91 57 97 44
+            C76 39 61 48 50 61Z"/>
+
+          <path d="M24 69 Q50 74 76 69"/>
+
+        </g>
+      </svg>
+    `;
+
+  }
+
+  // Galerim — altin tablo cercevesi
+
+  document.querySelectorAll(
+    "#home .nav-item"
+  ).forEach(item => {
+
+    if (!item.textContent.includes("Galerim")) {
+      return;
+    }
+
+    const oldIcon = item.querySelector("svg");
+
+    if (oldIcon) {
+
+      oldIcon.outerHTML = `
+        <svg viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+          aria-hidden="true">
+
+          <rect x="3" y="3"
+            width="26" height="26" rx="3"/>
+
+          <rect x="6" y="6"
+            width="20" height="20" rx="1"/>
+
+          <path d="M3 9 Q9 9 9 3
+                   M23 3 Q23 9 29 9
+                   M3 23 Q9 23 9 29
+                   M23 29 Q23 23 29 23"/>
+
+          <circle cx="20" cy="12" r="2.5"/>
+
+          <path d="M7 24 L13 15
+                   L18 21 L22 17 L25 24Z"
+            fill="currentColor"
+            stroke="none"/>
+
+          <path d="M12 3 L16 1 L20 3
+                   M12 29 L16 31 L20 29"/>
+
+        </svg>
+      `;
+
+    }
+
+  });
+
+  // Sanat Eserleri yerine Kesifler
+
+  function updateCollectionLabels() {
+
+    document.querySelectorAll(
+      "#home .section-heading.compact"
+    ).forEach(section => {
+
+      const heading = section.querySelector("h2");
+
+      if (
+        heading &&
+        heading.textContent.trim() === "Sanat Eserleri"
+      ) {
+
+        heading.textContent = "Keşifler";
+
+      }
+
+      if (
+        heading &&
+        heading.textContent.trim() === "Keşifler"
+      ) {
+
+        section.querySelectorAll("span").forEach(span => {
+
+          const text = span.textContent;
+
+          if (text.includes("eser")) {
+            span.textContent = text.replace(
+              "eser","bölüm"
+            );
+          }
+
+        });
+
+      }
+
+    });
+
+  }
+
+  updateCollectionLabels();
+
+  const home = $("home");
+
+  if (home) {
+
+    const observer = new MutationObserver(
+      updateCollectionLabels
+    );
+
+    observer.observe(home,{
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+
+  }
+
+})();
