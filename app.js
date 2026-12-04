@@ -6513,3 +6513,176 @@ renderHome();
   );
 
 })();
+// BLOOM — Native Haptic Feedback
+
+(function installBloomHaptics() {
+
+  function vibrationEnabled() {
+
+    try {
+
+      const settings = JSON.parse(
+        localStorage.getItem(
+          "bloom_settings_v1"
+        ) || "{}"
+      );
+
+      return settings.vibration !== false;
+
+    } catch (error) {
+
+      return true;
+
+    }
+
+  }
+
+  function feedback(type = "light") {
+
+    if (!vibrationEnabled()) return;
+
+    const capacitor = window.Capacitor;
+
+    if (!capacitor?.isNativePlatform?.()) {
+      return;
+    }
+
+    const haptics = capacitor.Plugins?.Haptics;
+
+    if (!haptics) return;
+
+    try {
+
+      let result;
+
+      if (type === "success") {
+
+        result = haptics.notification({
+          type: "SUCCESS"
+        });
+
+      } else if (type === "warning") {
+
+        result = haptics.notification({
+          type: "WARNING"
+        });
+
+      } else {
+
+        result = haptics.impact({
+          style: "LIGHT"
+        });
+
+      }
+
+      Promise.resolve(result).catch(() => {});
+
+    } catch (error) {}
+
+  }
+
+  window.bloomHaptic = feedback;
+
+  let previousCompleted = new Set(
+    state.completed || []
+  ).size;
+
+  let previousPuzzle = JSON.stringify(
+    state.puzzles || {}
+  );
+
+  const originalSave = save;
+
+  save = function(...args) {
+
+    const result = originalSave.apply(
+      this,args
+    );
+
+    const completed = new Set(
+      state.completed || []
+    ).size;
+
+    const puzzle = JSON.stringify(
+      state.puzzles || {}
+    );
+
+    if (completed > previousCompleted) {
+
+      feedback("success");
+
+    } else if (puzzle !== previousPuzzle) {
+
+      const game = document.getElementById(
+        "game"
+      );
+
+      if (
+        game &&
+        !game.hidden &&
+        getComputedStyle(game).display
+          !== "none" &&
+        !document.querySelector(
+          "#board.bloom-intro"
+        )
+      ) {
+
+        feedback("light");
+
+      }
+
+    }
+
+    previousCompleted = completed;
+    previousPuzzle = puzzle;
+
+    return result;
+
+  };
+
+  const lowBP = document.getElementById(
+    "bloom-low-bp"
+  );
+
+  if (lowBP) {
+
+    new MutationObserver(() => {
+
+      if (!lowBP.hidden) {
+
+        feedback("warning");
+
+      }
+
+    }).observe(lowBP, {
+
+      attributes: true,
+      attributeFilter: ["hidden"]
+
+    });
+
+  }
+
+  const vibrationSwitch =
+    document.querySelector(
+      '#bloom-settings [data-setting="vibration"]'
+    );
+
+  if (vibrationSwitch) {
+
+    vibrationSwitch.addEventListener(
+      "click",
+      () => {
+
+        if (vibrationEnabled()) {
+
+          feedback("light");
+
+        }
+
+      }
+    );
+
+  }
+
+})();
