@@ -3434,3 +3434,233 @@ renderHome();
   };
 
 })();
+// BLOOM — Luxury Market V2
+
+(function installLuxuryMarket() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #bloom-store {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 !important;
+      background: #190d24 !important;
+      overflow: hidden;
+      z-index: 12000 !important;
+    }
+
+    #bloom-store[hidden] {
+      display: none !important;
+    }
+
+    #luxury-market-art {
+      position: relative;
+      width: min(100vw, 66.6667dvh);
+      aspect-ratio: 1024 / 1536;
+      flex-shrink: 0;
+      background: url("market.jpg")
+        center / 100% 100% no-repeat;
+    }
+
+    .luxury-market-button {
+      position: absolute;
+      padding: 0;
+      border: none;
+      border-radius: 18px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .luxury-market-button:active {
+      background: #ffffff22;
+      box-shadow: 0 0 20px #ffcf7088;
+    }
+
+    #luxury-market-status {
+      position: absolute;
+      bottom: 3%;
+      left: 8%;
+      width: 84%;
+      padding: 12px;
+      box-sizing: border-box;
+      border: 1px solid #e8c17c;
+      border-radius: 12px;
+      background: #21102fee;
+      color: #ffe0a4;
+      font-size: 12px;
+      text-align: center;
+      z-index: 30;
+    }
+
+    #luxury-market-status[hidden] {
+      display: none;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const store = $("bloom-store");
+
+  if (!store) return;
+
+  store.innerHTML = `
+    <div id="luxury-market-art">
+
+      <button
+        class="luxury-market-button"
+        id="store-close"
+        aria-label="Market'i kapat"
+        style="left:87%;top:1%;width:12%;height:8%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="premium"
+        aria-label="BLOOM Premium"
+        style="left:48%;top:37%;width:37%;height:7%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="no_ads"
+        aria-label="Reklamsız oyun"
+        style="left:27%;top:55.5%;width:21%;height:5.5%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="unlimited_preview"
+        aria-label="Sınırsız görsel"
+        style="left:73%;top:55.5%;width:21%;height:5.5%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="bp250"
+        aria-label="250 BP"
+        style="left:5%;top:68%;width:21%;height:18%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="bp750"
+        aria-label="750 BP"
+        style="left:28%;top:68%;width:21%;height:18%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="bp2000"
+        aria-label="2000 BP"
+        style="left:51%;top:68%;width:21%;height:18%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        data-product="bp5000"
+        aria-label="5000 BP"
+        style="left:74%;top:68%;width:21%;height:18%">
+      </button>
+
+      <button
+        class="luxury-market-button"
+        id="luxury-restore"
+        aria-label="Satın alımları geri yükle"
+        style="left:29%;top:87%;width:43%;height:6%">
+      </button>
+
+      <div id="luxury-market-status"
+        role="status" hidden>
+      </div>
+
+      <span id="store-bp" hidden></span>
+      <span id="store-status" hidden></span>
+
+    </div>
+  `;
+
+  let statusTimer;
+
+  function marketMessage(message) {
+
+    const status = $("luxury-market-status");
+
+    clearTimeout(statusTimer);
+
+    status.textContent = message;
+    status.hidden = false;
+
+    setTimeout(() => {
+      status.hidden = true;
+    }, 3000);
+
+  }
+
+  function openMarket() {
+
+    initBloomAudio();
+    startBloomMusic();
+
+    $("luxury-market-status").hidden = true;
+
+    store.hidden = false;
+
+  }
+
+  $("store-close").onclick = () => {
+
+    store.hidden = true;
+
+    $("luxury-market-status").hidden = true;
+
+  };
+
+  store.querySelectorAll(
+    "[data-product]"
+  ).forEach(button => {
+
+    button.onclick = () => {
+
+      marketMessage(
+        "Satın alma sistemi yakında aktif olacak."
+      );
+
+    };
+
+  });
+
+  $("luxury-restore").onclick = () => {
+
+    marketMessage(
+      "Satın alma sistemi henüz aktif değil."
+    );
+
+  };
+
+  document.querySelectorAll(
+    ".bloom-store-plus"
+  ).forEach(button => {
+
+    button.onclick = event => {
+
+      event.stopPropagation();
+
+      openMarket();
+
+    };
+
+  });
+
+  if ($("welcome-market")) {
+    $("welcome-market").onclick = openMarket;
+  }
+
+  if ($("welcome-premium")) {
+    $("welcome-premium").onclick = openMarket;
+  }
+
+})();
