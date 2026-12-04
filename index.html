@@ -10,7 +10,7 @@
 
   <title>BLOOM — Art Collections</title>
 
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=239">
 </head>
 
 <body>
@@ -21,159 +21,18 @@
 
     <section id="home">
 
-      <header class="topbar">
-        <div class="brand">
-          <span class="brand-symbol">✦</span>
-          <span>BLOOM</span>
-        </div>
-
-        <div class="header-actions">
-          <div class="wallet">
-            <span class="bp-symbol">◆</span>
-            <span id="points">100</span>
-            <small>BP</small>
-          </div>
-
-          <button id="settings" class="icon-button"
-                  aria-label="Ayarlar">
-            <svg viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="1.7">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M12 2v4M12 18v4M2 12h4M18 12h4
-                       M5 5l3 3M16 16l3 3
-                       M5 19l3-3M16 8l3-3"/>
-              <circle cx="12" cy="12" r="7"/>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <section id="collections-view" class="page">
-
-        <div class="section-heading">
-          <span class="eyebrow">BLOOM ORIGINALS</span>
-          <h1>Koleksiyonlar</h1>
-        </div>
-
-        <div id="collection-selector"
-             class="collection-selector">
-        </div>
-
-        <article id="collection-cover"
-                 class="collection-cover">
-
-          <div class="cover-shade"></div>
-
-          <div class="collection-details">
-            <span id="collection-number"
-                  class="eyebrow">KOLEKSİYON 01</span>
-
-            <h2 id="map-title">Altın Yolculuk</h2>
-
-            <div class="progress-details">
-              <span id="map-progress">0 / 50 eser</span>
-              <span id="progress-percent">%0</span>
-            </div>
-
-            <div class="progress-track">
-              <div id="progress-fill"></div>
-            </div>
-          </div>
-
-        </article>
-
-        <div class="section-heading compact">
-          <h2>Sanat Eserleri</h2>
-          <span id="collection-count">50 eser</span>
-        </div>
-
-        <div id="level-grid" class="level-grid"></div>
-
-        <div class="continue-area">
-          <button id="play" class="primary-button">
-            <span>Devam Et</span>
-            <span class="play-symbol">▶</span>
-          </button>
-        </div>
-
-      </section>
-
-      <section id="gallery-view" class="page" hidden>
-
-        <div class="section-heading">
-          <span class="eyebrow">PRIVATE COLLECTION</span>
-          <h1>Galerim</h1>
-          <p>Tamamladığın sanat eserleri.</p>
-        </div>
-
-        <div id="gallery-grid" class="gallery-grid"></div>
-
-        <div id="gallery-empty" class="empty-state">
-          <span class="empty-symbol">◇</span>
-          <h2>İlk eserini keşfet</h2>
-          <p>Tamamladığın puzzle görselleri burada sergilenecek.</p>
-        </div>
-
-      </section>
-
-      <section id="achievements-view" class="page" hidden>
-
-        <div class="section-heading">
-          <span class="eyebrow">YOUR JOURNEY</span>
-          <h1>Başarılar</h1>
-          <p>BLOOM yolculuğundaki özel anlar.</p>
-        </div>
-
-        <div id="achievement-list"
-             class="achievement-list">
-        </div>
-
-      </section>
-
-      <nav class="bottom-navigation">
-
-        <button class="nav-item active"
-                data-page="collections">
-          <svg viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.6">
-            <rect x="3" y="3" width="7" height="7" rx="2"/>
-            <rect x="14" y="3" width="7" height="7" rx="2"/>
-            <rect x="3" y="14" width="7" height="7" rx="2"/>
-            <rect x="14" y="14" width="7" height="7" rx="2"/>
-          </svg>
-          <span>Koleksiyonlar</span>
-        </button>
-
-        <button class="nav-item" data-page="gallery">
-          <svg viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.6">
-            <rect x="3" y="3" width="18" height="18" rx="3"/>
-            <circle cx="8" cy="8" r="2"/>
-            <path d="M3 17l6-6 4 4 3-3 5 5"/>
-          </svg>
-          <span>Galerim</span>
-        </button>
-
-        <button class="nav-item" data-page="achievements">
-          <svg viewBox="0 0 24 24" fill="none"
-               stroke="currentColor" stroke-width="1.6">
-            <path d="M7 3h10v7a5 5 0 0 1-10 0z"/>
-            <path d="M7 5H3v3a4 4 0 0 0 4 4
-                     M17 5h4v3a4 4 0 0 1-4 4
-                     M12 15v5M7 21h10"/>
-          </svg>
-          <span>Başarılar</span>
-        </button>
-
-      </nav>
-
+<span id="points" hidden></span><button id="settings" hidden></button>
+<section id="menu-view" class="menu"><div class="logo" role="img" aria-label="BLOOM Art Puzzle"></div><div class="menu-actions"><button id="play" class="primary-button">Oyna <span>▶</span></button><button class="primary-button nav-item" data-page="gallery">Galerim</button><div class="menu-icons"><button class="nav-item sprite trophy" data-page="achievements" aria-label="Başarılar"></button><button class="nav-item sprite star" data-page="collections" aria-label="Bölümler"></button><button id="menu-settings" class="sprite gear" aria-label="Ayarlar"></button></div></div></section>
+<section id="collections-view" class="page" hidden><header class="screen-head"><button class="nav-item sprite back" data-page="menu" aria-label="Geri"></button><h1>Bölümler</h1></header><div id="level-grid" class="level-grid"></div></section>
+<section id="gallery-view" class="page" hidden><header class="screen-head"><button class="nav-item sprite back" data-page="menu" aria-label="Geri"></button><h1>Galerim</h1></header><div class="cream-panel"><div id="gallery-grid" class="gallery-grid"></div><div id="gallery-empty">Tamamladığın eserler burada görünecek.</div><p>Tamamlanan eserler <strong id="gallery-count"></strong></p></div></section>
+<section id="achievements-view" class="page" hidden><header class="screen-head"><button class="nav-item sprite back" data-page="menu" aria-label="Geri"></button><h1>Başarılar</h1></header><div id="achievement-list" class="cream-panel"></div></section>
     </section>
 
     <section id="game" hidden>
 
       <header class="game-header">
 
-        <button id="back" class="icon-button"
+        <button id="back" class="sprite back"
                 aria-label="Geri">
           <svg viewBox="0 0 24 24" fill="none"
                stroke="currentColor" stroke-width="2">
@@ -182,18 +41,18 @@
         </button>
 
         <div class="level-heading">
-          <span class="eyebrow">SEVİYE</span>
+          <span class="eyebrow">Bölüm</span>
           <strong id="level">01</strong>
         </div>
 
-        <div class="game-wallet">
+        <div class="game-wallet" hidden>
           <span class="bp-symbol">◆</span>
           <span id="game-points">100</span>
           <small>BP</small>
         </div>
 
-        <button id="game-settings" class="icon-button"
-                aria-label="Ayarlar">⚙</button>
+        <button id="game-settings" class="sprite gear"
+                aria-label="Ayarlar"></button>
 
       </header>
 
@@ -270,7 +129,7 @@
         </button>
       </div>
 
-      <div class="modal-brand">B L O O M</div>
+      <div class="setting-row"><span>Titreşim</span><button id="vibration-toggle" class="toggle" aria-pressed="true" aria-label="Titreşim"><span></span></button></div><a href="privacy.html" target="_blank">Gizlilik Politikası</a><a href="terms.html" target="_blank">Kullanım Koşulları</a><a href="support.html" target="_blank">Destek Merkezi</a>
 
     </div>
 
@@ -294,15 +153,15 @@
       <div id="success-reward"></div>
       <p>Eser koleksiyonuna eklendi.</p>
       <button id="success-next" class="primary-button">
-        Devam Et →
+        Sonraki Bölüm ▶
       </button>
       <button id="success-home" class="secondary-button">
-        Koleksiyonlara Dön
+        Galerimde Gör
       </button>
     </div>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=239"></script>
 
 </body>
 </html>
