@@ -4765,3 +4765,326 @@ renderHome();
   };
 
 })();
+// BLOOM — Royal Achievements
+
+(function installRoyalAchievements() {
+
+  const milestones = [
+    {name:"İlk Keşif",goal:1,x:25.5,y:38},
+    {name:"Sanat Tutkusu",goal:10,x:50,y:38},
+    {name:"Koleksiyon Ustası",goal:50,x:74.5,y:38},
+    {name:"Büyük Kaşif",goal:100,x:25.5,y:62.5},
+    {name:"Sanat Uzmanı",goal:200,x:50,y:62.5},
+    {name:"BLOOM Efsanesi",goal:250,x:74.5,y:62.5}
+  ];
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #bloom-achievements {
+      padding: 18px 12px 24px;
+      color: #ffe1a6;
+      background:
+        radial-gradient(
+          ellipse at top,
+          #78304f66,
+          transparent 55%
+        );
+    }
+
+    #bloom-achievements h1 {
+      text-align: center;
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-size: 36px;
+      color: #ffe1a6;
+      margin: 0 0 8px;
+    }
+
+    .royal-ach-subtitle {
+      text-align: center;
+      color: #e5c8b7;
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-size: 15px;
+      margin-bottom: 22px;
+    }
+
+    .royal-ach-progress {
+      padding: 17px;
+      border: 1.5px solid #e8bc76;
+      border-radius: 20px;
+      background: linear-gradient(
+        145deg,#53203e,#210d29
+      );
+      box-shadow: 0 0 16px #e8bc7622;
+      margin-bottom: 24px;
+    }
+
+    .royal-ach-progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 9px 0;
+    }
+
+    .royal-ach-track {
+      height: 10px;
+      border-radius: 20px;
+      border: 1px solid #d9ae69;
+      background: #18091f;
+      overflow: hidden;
+    }
+
+    .royal-ach-fill {
+      height: 100%;
+      border-radius: 20px;
+      background: linear-gradient(
+        90deg,#a51dd1,#ed72cd,#ffe0a0
+      );
+      box-shadow: 0 0 12px #ffcf79;
+      transition: width .7s ease;
+    }
+
+    .royal-ach-grid {
+      display: grid;
+      grid-template-columns:
+        repeat(3,minmax(0,1fr));
+      gap: 10px;
+    }
+
+    .royal-ach-card {
+      position: relative;
+      min-width: 0;
+      padding: 9px 5px 14px;
+      border: 1.5px solid #a27a50;
+      border-radius: 18px;
+      text-align: center;
+      background: linear-gradient(
+        150deg,#51263f,#240e30
+      );
+      box-shadow: 0 5px 14px #0006;
+    }
+
+    .royal-ach-medal {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background-image:
+        url("achievements.jpg");
+      background-repeat: no-repeat;
+      background-size: 580% auto;
+      filter: grayscale(.8)
+        brightness(.65);
+    }
+
+    .royal-ach-card.earned {
+      border-color: #ffdc8e;
+      box-shadow:
+        0 0 15px #ffc66a66,
+        inset 0 0 12px #ffc66a22;
+    }
+
+    .royal-ach-card.earned
+    .royal-ach-medal {
+      filter: brightness(1.12)
+        drop-shadow(0 0 7px #ffc66a88);
+    }
+
+    .royal-ach-card h3 {
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(12px,3.5vw,17px);
+      color: #ffe0a0;
+      margin: 10px 0 7px;
+    }
+
+    .royal-ach-card p {
+      font-size: 10px;
+      color: #d9c0d5;
+      margin: 0;
+    }
+
+    .royal-ach-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 25px;
+      height: 25px;
+      margin: -13px 4px 0 auto;
+      position: relative;
+      border: 1px solid #d9ae69;
+      border-radius: 50%;
+      background: #3d1b43;
+      font-size: 12px;
+      z-index: 2;
+    }
+
+    .earned .royal-ach-status {
+      color: #fff1bd;
+      background: linear-gradient(
+        145deg,#d5a044,#80501d
+      );
+    }
+
+    .royal-ach-footer {
+      text-align: center;
+      color: #d9ae69;
+      font-size: 23px;
+      margin: 25px 0 5px;
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  function renderRoyalAchievements(page) {
+
+    const count = new Set(
+      state.completed || []
+    ).size;
+
+    const earned = milestones.filter(
+      item => count >= item.goal
+    ).length;
+
+    const percent = Math.round(
+      earned / milestones.length * 100
+    );
+
+    let panel = page.querySelector(
+      "#bloom-achievements"
+    );
+
+    if (!panel) {
+
+      page.innerHTML = "";
+
+      panel = document.createElement("div");
+      panel.id = "bloom-achievements";
+
+      page.appendChild(panel);
+
+    }
+
+    panel.innerHTML = `
+
+      <h1>Başarılar</h1>
+
+      <div class="royal-ach-subtitle">
+        Her keşif, yeni bir zafer.
+      </div>
+
+      <div class="royal-ach-progress">
+
+        <strong>♛ Başarı İlerlemesi</strong>
+
+        <div class="royal-ach-progress-label">
+          <span>
+            ${earned} / 6 Tamamlandı
+          </span>
+          <span>%${percent}</span>
+        </div>
+
+        <div class="royal-ach-track">
+          <div class="royal-ach-fill"
+            style="width:${percent}%">
+          </div>
+        </div>
+
+      </div>
+
+      <div class="royal-ach-grid">
+
+        ${milestones.map(item => {
+
+          const unlocked =
+            count >= item.goal;
+
+          return `
+
+            <article class="royal-ach-card
+              ${unlocked ? "earned" : ""}">
+
+              <div class="royal-ach-medal"
+                style="
+                  background-position:
+                  ${item.x}% ${item.y}%;
+                ">
+              </div>
+
+              <div class="royal-ach-status">
+                ${unlocked ? "✓" : "🔒"}
+              </div>
+
+              <h3>${item.name}</h3>
+
+              <p>
+                ${Math.min(count,item.goal)}
+                / ${item.goal} bölüm
+              </p>
+
+            </article>
+
+          `;
+
+        }).join("")}
+
+      </div>
+
+      <div class="royal-ach-footer">
+        ─── ❖ ───
+      </div>
+
+    `;
+
+  }
+
+  function updateAchievements() {
+
+    const home = $("home");
+
+    if (!home) return;
+
+    const active = home.querySelector(
+      ".nav-item.active"
+    );
+
+    if (
+      !active ||
+      !active.textContent.includes("Başarılar")
+    ) return;
+
+    const pages = Array.from(
+      home.querySelectorAll(".page")
+    );
+
+    const page = pages.find(element =>
+      !element.hidden &&
+      getComputedStyle(element).display
+        !== "none" &&
+      element.getClientRects().length > 0
+    );
+
+    if (page) {
+      renderRoyalAchievements(page);
+    }
+
+  }
+
+  document.querySelectorAll(
+    "#home .nav-item"
+  ).forEach(button => {
+
+    button.addEventListener("click",() => {
+
+      setTimeout(updateAchievements,100);
+
+    });
+
+  });
+
+})();
