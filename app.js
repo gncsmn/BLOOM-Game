@@ -4464,3 +4464,304 @@ renderHome();
   document.head.appendChild(style);
 
 })();
+// BLOOM — Insufficient BP Panel
+
+(function installInsufficientBP() {
+
+  const COST = 50;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #bloom-low-bp {
+      position: fixed;
+      inset: 0;
+      z-index: 12600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #100619cc;
+      backdrop-filter: blur(8px);
+    }
+
+    #bloom-low-bp[hidden] {
+      display: none !important;
+    }
+
+    .low-bp-panel {
+      width: 100%;
+      max-width: 350px;
+      padding: 26px 20px;
+      border: 1.5px solid #edc47f;
+      border-radius: 25px;
+      background: radial-gradient(
+        ellipse at top,
+        #68304f,
+        #32143f 45%,
+        #1b0b25
+      );
+      color: #fff0dc;
+      text-align: center;
+      box-shadow:
+        0 0 30px #e8bd7c33,
+        0 20px 50px #0008;
+    }
+
+    .low-bp-gem {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 15px;
+      filter: drop-shadow(
+        0 0 12px #ffc86c88
+      );
+    }
+
+    .low-bp-panel h2 {
+      font-family: Georgia,serif;
+      font-size: 25px;
+      font-weight: 400;
+      color: #ffe0a2;
+      margin-bottom: 12px;
+    }
+
+    .low-bp-panel p {
+      color: #e2cbe6;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .low-bp-balance {
+      margin: 20px 0;
+      padding: 14px;
+      border: 1px solid #d9ae6966;
+      border-radius: 14px;
+      background: #17091e88;
+    }
+
+    .low-bp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      font-size: 13px;
+      color: #e4cce7;
+    }
+
+    .low-bp-row strong {
+      color: #ffdda0;
+      font-size: 16px;
+    }
+
+    #low-bp-ad,
+    #low-bp-market {
+      width: 100%;
+      min-height: 48px;
+      margin-bottom: 10px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: .3px;
+    }
+
+    #low-bp-ad {
+      color: #35152d;
+      border: 1.5px solid #fff0b5;
+      background: linear-gradient(
+        155deg,
+        #fff0b5,
+        #e5bd79,
+        #bc843a
+      );
+      box-shadow: 0 0 14px #e8bd7c33;
+    }
+
+    #low-bp-market {
+      color: #ffe1a6;
+      border: 1px solid #e8bd7c;
+      background: linear-gradient(
+        155deg,
+        #923ca0,
+        #541362,
+        #30103c
+      );
+    }
+
+    #low-bp-close {
+      width: 100%;
+      min-height: 40px;
+      background: transparent;
+      color: #d7bddd;
+      font-size: 13px;
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  const modal = document.createElement("section");
+
+  modal.id = "bloom-low-bp";
+  modal.hidden = true;
+
+  modal.setAttribute("role","dialog");
+  modal.setAttribute("aria-modal","true");
+  modal.setAttribute(
+    "aria-label",
+    "Yetersiz BP"
+  );
+
+  modal.innerHTML = `
+
+    <div class="low-bp-panel">
+
+      <svg class="low-bp-gem"
+        viewBox="0 0 64 64">
+
+        <polygon
+          points="32,3 60,30 32,61 4,30"
+          fill="#dca64e"
+          stroke="#ffe8b0"
+          stroke-width="2"/>
+
+        <polygon
+          points="32,3 32,30 4,30"
+          fill="#fff0ba"/>
+
+        <polygon
+          points="32,3 60,30 32,30"
+          fill="#edc478"/>
+
+        <polygon
+          points="32,30 60,30 32,61"
+          fill="#b7792d"/>
+
+        <polygon
+          points="4,30 32,30 32,61"
+          fill="#e9b968"/>
+
+      </svg>
+
+      <h2>Keşfin Yarım Kalmasın</h2>
+
+      <p>
+        Bu yardım için yeterli BP'n
+        bulunmuyor.
+      </p>
+
+      <div class="low-bp-balance">
+
+        <div class="low-bp-row">
+          <span>Mevcut bakiye</span>
+          <strong id="low-bp-current">
+            0 BP
+          </strong>
+        </div>
+
+        <div class="low-bp-row">
+          <span>Gerekli bakiye</span>
+          <strong>50 BP</strong>
+        </div>
+
+      </div>
+
+      <button id="low-bp-ad">
+        REKLAM İZLE · +250 BP
+      </button>
+
+      <button id="low-bp-market">
+        MARKET'E GİT
+      </button>
+
+      <button id="low-bp-close">
+        Yardımsız devam et
+      </button>
+
+    </div>
+
+  `;
+
+  document.body.appendChild(modal);
+
+  function openLowBP() {
+
+    $("low-bp-current").textContent =
+      state.points.toLocaleString("tr-TR")
+      + " BP";
+
+    modal.hidden = false;
+
+  }
+
+  ["hint","preview"].forEach(id => {
+
+    const button = $(id);
+
+    if (!button) return;
+
+    button.addEventListener(
+      "click",
+      event => {
+
+        const developer =
+          location.hostname === "gncsmn.github.io"
+          && new URLSearchParams(
+            location.search
+          ).get("developer") === "1";
+
+        if (developer) return;
+
+        if (state.points < COST) {
+
+          event.preventDefault();
+          event.stopImmediatePropagation();
+
+          openLowBP();
+
+        }
+
+      },
+      true
+    );
+
+  });
+
+  $("low-bp-close").onclick = () => {
+
+    modal.hidden = true;
+
+  };
+
+  $("low-bp-ad").onclick = () => {
+
+    const rewardButton =
+      $("bloom-reward-video");
+
+    if (rewardButton) {
+
+      modal.hidden = true;
+      rewardButton.click();
+
+    }
+
+  };
+
+  $("low-bp-market").onclick = () => {
+
+    const storeButton =
+      document.querySelector(
+        ".bloom-store-plus"
+      );
+
+    if (storeButton) {
+
+      modal.hidden = true;
+      storeButton.click();
+
+    }
+
+  };
+
+})();
