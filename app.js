@@ -6283,3 +6283,233 @@ renderHome();
   updateSwitches();
 
 })();
+// BLOOM — Audio Preferences
+
+(function connectBloomAudioSettings() {
+
+  const SETTINGS_KEY = "bloom_settings_v1";
+
+  function getPreferences() {
+
+    try {
+
+      return {
+        music: true,
+        sound: true,
+        vibration: true,
+        ...JSON.parse(
+          localStorage.getItem(SETTINGS_KEY)
+          || "{}"
+        )
+      };
+
+    } catch (error) {
+
+      return {
+        music: true,
+        sound: true,
+        vibration: true
+      };
+
+    }
+
+  }
+
+  let musicDepth = 0;
+
+  const musicTimers = new Set();
+
+  if (typeof bloomTone === "function") {
+
+    const originalTone = bloomTone;
+
+    bloomTone = function(...args) {
+
+      const settings = getPreferences();
+
+      if (musicDepth > 0) {
+
+        if (!settings.music) return;
+
+      } else {
+
+        if (!settings.sound) return;
+
+      }
+
+      return originalTone.apply(this,args);
+
+    };
+
+  }
+
+  if (typeof bloomSound === "function") {
+
+    const originalSound = bloomSound;
+
+    bloomSound = function(...args) {
+
+      if (!getPreferences().sound) return;
+
+      return originalSound.apply(this,args);
+
+    };
+
+  }
+
+  function stopTrackedMusic() {
+
+    musicTimers.forEach(timer => {
+
+      clearInterval(timer);
+
+    });
+
+    musicTimers.clear();
+
+  }
+
+  if (typeof startBloomMusic === "function") {
+
+    const originalStartMusic = startBloomMusic;
+
+    startBloomMusic = function(...args) {
+
+      if (!getPreferences().music) return;
+
+      const originalInterval =
+        window.setInterval;
+
+      window.setInterval = function(
+        callback,delay,...params
+      ) {
+
+        if (typeof callback !== "function") {
+
+          return originalInterval.call(
+            window,callback,delay,...params
+          );
+
+        }
+
+        const timer = originalInterval.call(
+
+          window,
+
+          function(...values) {
+
+            if (!getPreferences().music) {
+              return;
+            }
+
+            musicDepth++;
+
+            try {
+
+              return callback.apply(
+                this,values
+              );
+
+            } finally {
+
+              musicDepth--;
+
+            }
+
+          },
+
+          delay,
+          ...params
+
+        );
+
+        musicTimers.add(timer);
+
+        return timer;
+
+      };
+
+      musicDepth++;
+
+      try {
+
+        return originalStartMusic.apply(
+          this,args
+        );
+
+      } finally {
+
+        musicDepth--;
+
+        window.setInterval =
+          originalInterval;
+
+      }
+
+    };
+
+  }
+
+  function applyAudioPreferences() {
+
+    const settings = getPreferences();
+
+    if (settings.music) {
+
+      if (
+        typeof startBloomMusic === "function"
+      ) {
+
+        startBloomMusic();
+
+      }
+
+    }
+
+  }
+
+  const panel = document.getElementById(
+    "bloom-settings"
+  );
+
+  if (panel) {
+
+    panel.querySelectorAll(
+      "[data-setting]"
+    ).forEach(button => {
+
+      button.addEventListener(
+        "click",
+        () => {
+
+          if (
+            button.dataset.setting === "music"
+          ) {
+
+            setTimeout(
+              applyAudioPreferences,0
+            );
+
+          }
+
+        }
+      );
+
+    });
+
+  }
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+
+      if (!document.hidden) {
+
+        applyAudioPreferences();
+
+      }
+
+    }
+  );
+
+})();
