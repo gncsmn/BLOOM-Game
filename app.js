@@ -3664,3 +3664,222 @@ renderHome();
   }
 
 })();
+// BLOOM — Rewarded Video Button
+
+(function installRewardedVideo() {
+
+  const REWARD_BP = 250;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #bloom-reward-video {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 37px;
+      height: 37px;
+      padding: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+      border: 1px solid #e8c17c;
+      border-radius: 9px;
+      background: linear-gradient(
+        145deg,#633478,#2c153b
+      );
+      color: #ffdc91;
+      box-shadow:
+        inset 0 1px 2px #ffffff33,
+        0 0 8px #e8c17c33;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #bloom-reward-video svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    #bloom-reward-video span {
+      font-size: 9px;
+      font-weight: bold;
+      line-height: 11px;
+    }
+
+    #bloom-reward-video:active {
+      transform: scale(.94);
+      filter: brightness(1.2);
+    }
+
+    #bloom-reward-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 12500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 25px;
+      background: #100819cc;
+    }
+
+    #bloom-reward-modal[hidden] {
+      display: none !important;
+    }
+
+    .bloom-reward-panel {
+      width: 100%;
+      max-width: 340px;
+      box-sizing: border-box;
+      padding: 28px 22px;
+      border: 1.5px solid #e8c17c;
+      border-radius: 24px;
+      text-align: center;
+      background: radial-gradient(
+        ellipse at top,#673577,#21102f
+      );
+      color: #fff0dc;
+      box-shadow: 0 0 35px #e8c17c33;
+    }
+
+    .bloom-reward-panel h2 {
+      font-family: Georgia,serif;
+      color: #ffdc91;
+      font-size: 24px;
+    }
+
+    .bloom-reward-amount {
+      font-family: Georgia,serif;
+      font-size: 48px;
+      color: #ffdc91;
+      text-shadow: 0 0 15px #ffc65a55;
+    }
+
+    .bloom-reward-panel p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #e5d0eb;
+    }
+
+    #bloom-watch-ad {
+      width: 100%;
+      padding: 15px;
+      margin-top: 12px;
+      border: 1px solid #fff0b5;
+      border-radius: 12px;
+      background: linear-gradient(
+        145deg,#fff0b5,#c18b42
+      );
+      color: #32183c;
+      font-weight: bold;
+    }
+
+    #bloom-reward-close {
+      margin-top: 16px;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: #dbc3e4;
+    }
+
+    #bloom-reward-status {
+      font-size: 12px;
+      color: #ffdc91;
+      margin-top: 12px;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const balance = $("game-points");
+
+  if (!balance) return;
+
+  const button = document.createElement("button");
+
+  button.id = "bloom-reward-video";
+
+  button.setAttribute(
+    "aria-label",
+    "Reklam izle 250 BP kazan"
+  );
+
+  button.innerHTML = `
+    <svg viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6">
+      <rect x="3" y="5"
+        width="18" height="14" rx="3"/>
+      <path d="M10 9 L16 12 L10 15 Z"
+        fill="currentColor" stroke="none"/>
+    </svg>
+    <span>+250</span>
+  `;
+
+  const plus = balance.parentElement
+    .querySelector(".bloom-store-plus");
+
+  (plus || balance).insertAdjacentElement(
+    "afterend", button
+  );
+
+  const modal = document.createElement("section");
+
+  modal.id = "bloom-reward-modal";
+  modal.hidden = true;
+
+  modal.innerHTML = `
+    <div class="bloom-reward-panel">
+
+      <h2>ÜCRETSİZ BP</h2>
+
+      <div class="bloom-reward-amount">
+        +${REWARD_BP} BP
+      </div>
+
+      <p>
+        Kısa bir reklam izle,<br>
+        keşfine kaldığın yerden devam et.
+      </p>
+
+      <button id="bloom-watch-ad">
+        REKLAM İZLE
+      </button>
+
+      <div id="bloom-reward-status"></div>
+
+      <button id="bloom-reward-close">
+        Şimdi değil
+      </button>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  button.onclick = event => {
+
+    event.stopPropagation();
+
+    $("bloom-reward-status").textContent = "";
+
+    modal.hidden = false;
+
+  };
+
+  $("bloom-reward-close").onclick = () => {
+
+    modal.hidden = true;
+
+  };
+
+  $("bloom-watch-ad").onclick = () => {
+
+    $("bloom-reward-status").textContent =
+      "Ödüllü reklam sistemi yakında aktif olacak.";
+
+  };
+
+})();
