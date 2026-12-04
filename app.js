@@ -5478,3 +5478,146 @@ renderHome();
   document.head.appendChild(style);
 
 })();
+// BLOOM — Final Achievements Layout
+
+(function fixRoyalAchievementsLayout() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #home #bloom-achievements h1 {
+      display: none !important;
+    }
+
+    #home #bloom-achievements {
+
+      width: calc(100% + 24px) !important;
+      margin: -12px -12px 0 !important;
+      box-sizing: border-box !important;
+      padding: 12px 14px 14px !important;
+
+      background:
+        linear-gradient(
+          90deg,
+          #210d2922,
+          #210d29bb 22%,
+          #210d29dd 50%,
+          #210d29bb 78%,
+          #210d2922
+        ),
+        url("bloom-background.jpg")
+        center / 100% 100% no-repeat
+        !important;
+
+    }
+
+    #home #bloom-achievements::before {
+
+      content: "❧  Başarılar  ❧";
+      font-size: clamp(24px,7.5vw,36px);
+      margin: 0 0 10px !important;
+      line-height: 1.2;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-progress {
+
+      padding: 10px 12px !important;
+      margin-bottom: 12px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-progress::before {
+
+      margin-bottom: 8px !important;
+      font-size: 12px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-progress-label {
+
+      margin: 6px 0 !important;
+      font-size: 12px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-track {
+
+      height: 7px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-grid {
+
+      gap: 8px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-card {
+
+      padding: 5px 4px 9px !important;
+      min-height: 0 !important;
+      height: auto !important;
+      aspect-ratio: auto !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-medal {
+
+      width: 84% !important;
+      margin: 0 auto !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-status {
+
+      top: auto !important;
+      bottom: 53px !important;
+      right: 5px !important;
+      width: 19px !important;
+      height: 19px !important;
+      font-size: 10px !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-card h3 {
+
+      min-height: 29px !important;
+      margin: 3px 0 !important;
+      font-size: clamp(
+        12px,3.4vw,16px
+      ) !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-card p {
+
+      font-size: 10px !important;
+      line-height: 1.3 !important;
+
+    }
+
+    #home #bloom-achievements
+    .royal-ach-footer {
+
+      margin: 9px 0 0 !important;
+      font-size: 17px !important;
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+})();
