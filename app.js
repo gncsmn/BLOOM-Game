@@ -5621,3 +5621,185 @@ renderHome();
   document.head.appendChild(style);
 
 })();
+// BLOOM — Royal Garden Collection Theme
+
+(function installRoyalGardenTheme() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #home.bloom-garden-theme {
+
+      background:
+
+        linear-gradient(
+          90deg,
+          #210d2933,
+          #210d29bb 22%,
+          #210d29dd 50%,
+          #210d29bb 78%,
+          #210d2933
+        ),
+
+        url("bloom-background.jpg")
+        center top / cover no-repeat
+
+        !important;
+
+      background-attachment: fixed !important;
+
+    }
+
+    #home.bloom-garden-theme .page {
+
+      background: transparent !important;
+
+    }
+
+    #home.bloom-garden-theme .topbar {
+
+      background: linear-gradient(
+        145deg,
+        #32152f,
+        #210d29
+      ) !important;
+
+    }
+
+    #home.bloom-garden-theme
+    .section-heading:not(.compact) h1 {
+
+      text-shadow:
+        0 2px 5px #18091f,
+        0 0 15px #ffc66a55;
+
+    }
+
+    #home.bloom-garden-theme
+    .section-heading:not(.compact) h1::before {
+
+      content: "❧";
+      display: inline-block;
+      color: #e8bd7c;
+      font-size: .55em;
+      margin-right: 8px;
+
+    }
+
+    #home.bloom-garden-theme
+    .section-heading:not(.compact) h1::after {
+
+      content: "❧";
+      display: inline-block;
+      color: #e8bd7c;
+      font-size: .55em;
+      margin-left: 8px;
+      transform: scaleX(-1);
+
+    }
+
+    #home.bloom-garden-theme
+    .level-card.locked {
+
+      background: radial-gradient(
+        ellipse at top,
+        #59304bf5,
+        #32152ff5,
+        #230e2df5
+      ) !important;
+
+      border-color: #cba36b !important;
+
+    }
+
+    #home.bloom-garden-theme
+    .section-heading.compact {
+
+      padding: 8px 0;
+
+      border-bottom:
+        1px solid #e8bd7c55;
+
+      text-shadow: 0 2px 5px #18091f;
+
+    }
+
+    #home.bloom-garden-theme
+    .gallery-card {
+
+      border: 1.5px solid #e8bd7c !important;
+      border-radius: 16px !important;
+
+      box-shadow:
+        0 0 0 2px #a8753b44,
+        0 5px 15px #0007 !important;
+
+    }
+
+    #home.bloom-garden-theme
+    .collection-selector button {
+
+      background: linear-gradient(
+        160deg,
+        #48203cf5,
+        #210d29f5
+      );
+
+    }
+
+    #home.bloom-garden-theme
+    .collection-selector button.active {
+
+      background: linear-gradient(
+        160deg,
+        #e663eb,
+        #8d1b9e 35%,
+        #390b48
+      );
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  const home = document.getElementById("home");
+
+  if (!home) return;
+
+  function updateGardenTheme() {
+
+    const active = home.querySelector(
+      ".nav-item.active"
+    );
+
+    const label = active
+      ? active.textContent.trim()
+      : "";
+
+    home.classList.toggle(
+      "bloom-garden-theme",
+      !label.includes("Başarılar")
+    );
+
+  }
+
+  updateGardenTheme();
+
+  home.querySelectorAll(
+    ".nav-item"
+  ).forEach(button => {
+
+    button.addEventListener(
+      "click",
+      () => {
+
+        setTimeout(updateGardenTheme,100);
+
+      }
+    );
+
+  });
+
+})();
