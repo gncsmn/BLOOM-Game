@@ -24,7 +24,7 @@ const artNames = {
 };
 
 let state = {
-  points: 500,
+  points: 0,
   unlocked: 1,
   completed: [],
   puzzles: {}
@@ -50,7 +50,7 @@ let dragging = false;
 
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (!devMode) localStorage.setItem(KEY, JSON.stringify(state));
   } catch (e) {}
 
   $("points").textContent = state.points;
@@ -77,41 +77,28 @@ function isFinal(n) {
   return n % 50 === 0;
 }
 
-function gridSize(n) {
-  if (isBoss(n)) {
-    if (n <= 50) return 8;
-    if (n <= 150) return 9;
-    return 10;
-  }
-
-  if (n <= 2) return 3;
-  if (n <= 5) return 4;
-  if (n <= 7) return 5;
-  if (n <= 20) return 6;
-  if (n <= 50) return 7;
-  if (n <= 60) return 6;
-  if (n <= 110) return 7;
-  if (n <= 160) return 8;
-  return 9;
+const difficulties = [3,4,6,8];
+let chosenSize = 4;
+const puzzleKey = (n, k = chosenSize) => `${n}:${k}`;
+function gridSize(n) { return chosenSize; }
+function reward(n) { return {3:30,4:60,6:120,8:250}[chosenSize]; }
+state.stars = state.stars || {};
+state.hints = state.hints || {};
+// Preserve legacy completion and scores; migrate compatible unfinished boards.
+for (const [n, board] of Object.entries(state.puzzles)) {
+  if (!/^\d+$/.test(n) || !Array.isArray(board)) continue;
+  const k = Math.sqrt(board.length);
+  if (difficulties.includes(k)) state.puzzles[puzzleKey(n,k)] ??= board;
+  delete state.puzzles[n];
 }
-
-function reward(n) {
-  if (isBoss(n)) {
-    const rewards = [250, 350, 450, 600, 750];
-
-    return rewards[Math.floor((n - 1) / 50)]
-      + (isFinal(n) ? 500 : 0);
-  }
-
-  return {
-    3: 30,
-    4: 50,
-    5: 75,
-    6: 100,
-    7: 125,
-    8: 150,
-    9: 200
-  }[gridSize(n)] || 200;
+const devMode = location.hostname === "gncsmn.github.io" && new URLSearchParams(location.search).get("developer") === "1";
+if (devMode) { state = {points:0,unlocked:250,completed:[],puzzles:{},stars:{},hints:{}}; map=1; }
+function remainingHints() { return Math.max(0, 2 - (state.hints[puzzleKey(level)] || 0)); }
+function refreshHelp() {
+  $("hint").textContent = `İpucu · ${remainingHints()}/2`;
+  $("hint").disabled = !ready || finished || remainingHints() === 0;
+  $("preview").textContent = "Görseli Gör · ∞";
+  $("preview").disabled = !ready || finished;
 }
 
 function notify(message) {
@@ -414,7 +401,7 @@ async function start(n) {
     return;
   }
 
-  const saved = state.puzzles[n];
+  const saved = state.puzzles[puzzleKey(n)];
 
   const valid = Array.isArray(saved)
     && saved.length === size * size
@@ -428,14 +415,13 @@ async function start(n) {
 
   ready = true;
 
-  $("hint").disabled = false;
-  $("preview").disabled = false;
+  refreshHelp();
 
   notify("Parçaları sürükleyerek yer değiştir.");
 
   renderPuzzle();
 
-  state.puzzles[level] = order.slice();
+  state.puzzles[puzzleKey(level)] = order.slice();
   save();
 }
 
@@ -582,7 +568,7 @@ function swap(a, b) {
 
   selected = null;
 
-  state.puzzles[level] = order.slice();
+  state.puzzles[puzzleKey(level)] = order.slice();
 
   save();
   renderPuzzle();
@@ -605,13 +591,16 @@ function checkComplete() {
   ready = false;
 
   const first = !state.completed.includes(level);
+  const newStar = !state.stars[puzzleKey(level)];
 
   let earned = 0;
 
-  if (first) {
+  if (newStar) {
     earned = reward(level);
-
     state.points += earned;
+    state.stars[puzzleKey(level)] = true;
+  }
+  if (first) {
     state.completed.push(level);
 
     state.unlocked = Math.min(
@@ -620,7 +609,8 @@ function checkComplete() {
     );
   }
 
-  delete state.puzzles[level];
+  delete state.puzzles[puzzleKey(level)];
+  delete state.hints[puzzleKey(level)];
 
   save();
 
@@ -645,7 +635,7 @@ function checkComplete() {
   $("success-image").src = source;
 
   $("success-reward").textContent =
-    first ? "+" + earned + " BP" : "Tekrar tamamlandı";
+    newStar ? "+" + earned + " BP" : "Tekrar tamamlandı";
 
   $("success-next").hidden = level === 250;
 
@@ -663,50 +653,6 @@ function checkComplete() {
 }
 
 // IPUCU VE GORSEL
-
-$("hint").onclick = () => {
-  if (!ready || finished || dragging) return;
-
-  if (state.points < 25) {
-    notify("Yeterli BP bulunmuyor.");
-    return;
-  }
-
-  const wrong = order.findIndex((v, i) => v !== i);
-
-  if (wrong === -1) return;
-
-  state.points -= 25;
-  save();
-
-  bloomSound("hint");
-
-  swap(wrong, order.indexOf(wrong));
-};
-
-$("preview").onclick = () => {
-  if (!ready || finished || dragging) return;
-
-  if (state.points < 10) {
-    notify("Yeterli BP bulunmuyor.");
-    return;
-  }
-
-  state.points -= 10;
-  save();
-
-  bloomSound("hint");
-
-  $("art-image").src = source;
-  $("art-title").textContent = "5 saniyelik önizleme";
-  $("art-modal").hidden = false;
-
-  clearTimeout(previewTimer);
-
-  previewTimer = setTimeout(() => {
-    $("art-modal").hidden = true;
-  }, 5000);
-};
 
 $("close-art").onclick = () => {
   clearTimeout(previewTimer);
@@ -739,7 +685,7 @@ $("success-home").onclick = home;
 function nextLevel() {
   $("success-modal").hidden = true;
 
-  if (level < 250) start(level + 1);
+  if (level < 250 && level + 1 <= state.unlocked) start(level + 1);
   else home();
 }
 
@@ -1462,778 +1408,6 @@ renderHome();
 
 })();
 
-// BLOOM — İlk yayın: 50 seviye
-
-(function installReleaseLimit() {
-
-  const RELEASE_LIMIT = 50;
-
-  const previousStart = start;
-
-  start = function(n) {
-    if (n > RELEASE_LIMIT) return;
-    return previousStart(n);
-  };
-
-  const previousRender = renderHome;
-
-  renderHome = function() {
-
-    map = Math.min(
-      map,
-      Math.ceil(RELEASE_LIMIT / 50)
-    );
-
-    previousRender();
-
-    const tabs =
-      $("collection-selector").children;
-
-    Array.from(tabs).forEach((tab, i) => {
-
-      if (i * 50 + 1 > RELEASE_LIMIT) {
-
-        tab.disabled = true;
-
-        tab.style.opacity = "0.55";
-
-        tab.innerHTML = `
-          <span>${romans[i]}</span>
-          <small style="
-            display:block;
-            font-size:8px;
-            margin-top:4px;
-            letter-spacing:.5px;
-            color:#e8bd7c;
-          ">YAKINDA</small>
-        `;
-      }
-    });
-  };
-
-  const previousComplete = checkComplete;
-
-  checkComplete = function() {
-
-    previousComplete();
-
-    if (finished && level === RELEASE_LIMIT) {
-
-      $("success-next").hidden = true;
-
-      $("next").hidden = true;
-
-      $("success-home").textContent =
-        "Koleksiyonuma Dön";
-
-    }
-  };
-
-  const previousNext = nextLevel;
-
-  nextLevel = function() {
-
-    if (level >= RELEASE_LIMIT) {
-      home();
-      return;
-    }
-
-    previousNext();
-  };
-
-  renderHome();
-
-})();
-
-
-// BLOOM — Premium Store V1
-
-(function installBloomStore() {
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    .bloom-store-plus {
-      width: 27px;
-      height: 27px;
-      margin-left: 7px;
-      border: 1px solid #edc37d;
-      border-radius: 8px;
-      background: linear-gradient(
-        145deg,#a651bc,#63217e
-      );
-      color: #ffe6b0;
-      font-size: 21px;
-      font-weight: bold;
-      vertical-align: middle;
-      cursor: pointer;
-    }
-
-    #bloom-store {
-      position: fixed;
-      inset: 0;
-      z-index: 9000;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      background:
-        radial-gradient(
-          ellipse at top,
-          #59236d,
-          transparent 55%
-        ),
-        #190e29;
-      color: #fff0dc;
-      padding:
-        max(20px,env(safe-area-inset-top))
-        18px
-        max(30px,env(safe-area-inset-bottom));
-    }
-
-    #bloom-store[hidden] {
-      display: none !important;
-    }
-
-    .store-inner {
-      max-width: 500px;
-      margin: auto;
-    }
-
-    .store-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 24px;
-    }
-
-    .store-header h2 {
-      font-family: Georgia,serif;
-      color: #f0cb89;
-      font-size: 24px;
-      letter-spacing: 2px;
-      margin: 0;
-    }
-
-    .store-close {
-      background: #41204f;
-      border: 1px solid #b78b57;
-      border-radius: 12px;
-      color: #ffe0ac;
-      width: 40px;
-      height: 40px;
-      font-size: 22px;
-    }
-
-    .store-balance {
-      text-align: center;
-      padding: 20px;
-      margin-bottom: 22px;
-      background: #ffffff08;
-      border: 1px solid #c99c6344;
-      border-radius: 18px;
-    }
-
-    #store-bp {
-      display: block;
-      font-family: Georgia,serif;
-      font-size: 36px;
-      color: #ffdc91;
-      margin-top: 7px;
-    }
-
-    .store-section-title {
-      color: #edc78c;
-      font-family: Georgia,serif;
-      font-size: 19px;
-      margin: 24px 0 12px;
-    }
-
-    .store-product {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding: 16px 12px;
-      margin-bottom: 12px;
-      border: 1px solid #bd925a88;
-      border-radius: 16px;
-      background: linear-gradient(
-        145deg,#462253,#2b173b
-      );
-    }
-
-    .store-product-icon {
-      font-size: 30px;
-      color: #ffda8c;
-      text-shadow: 0 0 12px #ffc65a55;
-    }
-
-    .store-product-info {
-      flex: 1;
-    }
-
-    .store-product-info strong {
-      display: block;
-      color: #ffe0a4;
-      font-size: 21px;
-    }
-
-    .store-product-info small {
-      display: block;
-      color: #c9afd8;
-      margin-top: 5px;
-      font-size: 12px;
-    }
-
-    .store-price {
-      background: linear-gradient(
-        145deg,#9146ac,#5b2075
-      );
-      color: #fff2dc;
-      border: 1px solid #d5a968;
-      border-radius: 10px;
-      padding: 12px 10px;
-      font-size: 13px;
-      font-weight: bold;
-    }
-
-    .store-premium {
-      padding: 22px 16px;
-      text-align: center;
-      border: 2px solid #edc37d;
-      border-radius: 20px;
-      background:
-        radial-gradient(
-          ellipse at top,
-          #783f85,
-          transparent
-        ),
-        #351844;
-      box-shadow: 0 0 22px #e9b65d22;
-      margin-bottom: 20px;
-    }
-
-    .store-premium h2 {
-      color: #ffdb94;
-      font-family: Georgia,serif;
-      margin: 10px 0;
-    }
-
-    .store-premium p {
-      font-size: 13px;
-      color: #e3cce9;
-      line-height: 1.7;
-    }
-
-    .store-wide-button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 10px;
-      border: 1px solid #edc37d;
-      border-radius: 12px;
-      color: #fff1d5;
-      background: linear-gradient(
-        145deg,#9146ac,#63247e
-      );
-      font-size: 14px;
-      font-weight: bold;
-    }
-
-    .store-free {
-      background: linear-gradient(
-        145deg,#22584d,#17382f
-      );
-    }
-
-    .store-restore {
-      display: block;
-      margin: 24px auto 12px;
-      background: transparent;
-      border: none;
-      color: #c9b1d8;
-      font-size: 13px;
-      text-decoration: underline;
-    }
-
-    #store-status {
-      text-align: center;
-      color: #f1cc8b;
-      font-size: 12px;
-      line-height: 1.6;
-      min-height: 24px;
-      margin-top: 15px;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const store = document.createElement("section");
-
-  store.id = "bloom-store";
-  store.hidden = true;
-
-  store.innerHTML = `
-    <div class="store-inner">
-
-      <div class="store-header">
-        <h2>✦ BLOOM STORE</h2>
-        <button class="store-close"
-          id="store-close"
-          aria-label="Mağazayı kapat">✕</button>
-      </div>
-
-      <div class="store-balance">
-        Mevcut bakiyen
-        <strong id="store-bp">0 BP</strong>
-      </div>
-
-      <div class="store-section-title">
-        BP Paketleri
-      </div>
-
-      ${[
-        [250,"49,99","10","✦"],
-        [750,"99,99","30","✦"],
-        [2000,"199,99","80","◆"],
-        [5000,"399,99","200","◆"]
-      ].map(([bp,price,hints,icon]) => `
-        <div class="store-product">
-          <span class="store-product-icon">
-            ${icon}
-          </span>
-          <div class="store-product-info">
-            <strong>
-              ${bp.toLocaleString("tr-TR")} BP
-            </strong>
-            <small>${hints} ipucu hakkı</small>
-          </div>
-          <button class="store-price"
-            data-store-action="purchase">
-            ₺${price}
-          </button>
-        </div>
-      `).join("")}
-
-      <div class="store-section-title">
-        Ayrıcalıklı Deneyim
-      </div>
-
-      <div class="store-premium">
-        <div style="font-size:52px">♛</div>
-        <h2>BLOOM PREMIUM</h2>
-        <p>
-          Kalıcı reklamsız oyun<br>
-          500 BP hediye<br>
-          Tek seferlik ödeme
-        </p>
-        <button class="store-wide-button"
-          data-store-action="premium">
-          PREMIUM'A GEÇ · ₺149,99
-        </button>
-      </div>
-
-      <div class="store-section-title">
-        Ücretsiz BP
-      </div>
-
-      <button class="store-wide-button store-free"
-        data-store-action="reward">
-        ▶ REKLAM İZLE · +25 BP
-      </button>
-
-      <button class="store-restore"
-        data-store-action="restore">
-        Satın alımları geri yükle
-      </button>
-
-      <div id="store-status">
-        Mağaza ön izleme sürümü.
-        Ödeme ve reklamlar henüz aktif değil.
-      </div>
-
-    </div>
-  `;
-
-  document.body.appendChild(store);
-
-  function openStore() {
-
-    $("store-bp").textContent =
-      state.points.toLocaleString("tr-TR") + " BP";
-
-    $("store-status").textContent =
-      "Mağaza ön izleme sürümü. " +
-      "Ödeme ve reklamlar henüz aktif değil.";
-
-    store.hidden = false;
-    store.scrollTop = 0;
-  }
-
-  $("store-close").onclick = () => {
-    store.hidden = true;
-  };
-
-  ["points","game-points"].forEach(id => {
-
-    const balance = $(id);
-
-    if (!balance) return;
-
-    const button = document.createElement("button");
-
-    button.className = "bloom-store-plus";
-    button.textContent = "+";
-    button.setAttribute("aria-label","BP mağazası");
-
-    button.onclick = event => {
-      event.stopPropagation();
-      openStore();
-    };
-
-    balance.insertAdjacentElement(
-      "afterend",
-      button
-    );
-  });
-
-  store.querySelectorAll(
-    "[data-store-action]"
-  ).forEach(button => {
-
-    button.onclick = () => {
-
-      const action = button.dataset.storeAction;
-
-      $("store-status").textContent =
-        action === "reward"
-          ? "Ödüllü reklam sistemi henüz aktif değil."
-          : "Satın alma sistemi henüz aktif değil.";
-
-    };
-  });
-
-})();
-// BLOOM — Developer Test Mode
-
-(function installDeveloperMode() {
-
-  const isWebTest =
-    location.hostname === "gncsmn.github.io" &&
-    new URLSearchParams(location.search)
-      .get("developer") === "1";
-
-  if (!isWebTest) return;
-
-  // Normal oyuncu kayıtlarını koru.
-  state = {
-    points: 999999,
-    unlocked: 250,
-    completed: [],
-    puzzles: {}
-  };
-
-  save = function() {
-    $("points").textContent = "∞";
-    $("game-points").textContent = "∞";
-  };
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #bloom-dev-button {
-      position: fixed;
-      right: 12px;
-      bottom: 100px;
-      z-index: 9500;
-      padding: 12px 16px;
-      border: 1px solid #eac58a;
-      border-radius: 14px;
-      background: #321743;
-      color: #ffdc91;
-      font-weight: bold;
-      box-shadow: 0 4px 20px #0008;
-    }
-
-    #bloom-dev-panel {
-      position: fixed;
-      inset: 0;
-      z-index: 9800;
-      background: #12091eeF;
-      padding: 25px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #bloom-dev-panel[hidden] {
-      display: none !important;
-    }
-
-    .dev-inner {
-      width: 100%;
-      max-width: 400px;
-      padding: 24px;
-      border: 1px solid #eac58a;
-      border-radius: 22px;
-      background: linear-gradient(
-        145deg,#49265d,#21102f
-      );
-      color: #fff0dc;
-      box-sizing: border-box;
-    }
-
-    .dev-inner h2 {
-      color: #ffdc91;
-      font-family: Georgia,serif;
-      text-align: center;
-      font-size: 23px;
-    }
-
-    .dev-inner p {
-      line-height: 1.8;
-      font-size: 14px;
-    }
-
-    #dev-level {
-      width: 100%;
-      padding: 15px;
-      margin: 12px 0;
-      border: 1px solid #d9b578;
-      border-radius: 12px;
-      background: #21102f;
-      color: #ffdc91;
-      font-size: 20px;
-      box-sizing: border-box;
-    }
-
-    .dev-inner button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 10px;
-      border: 1px solid #eac58a;
-      border-radius: 12px;
-      background: #d9b578;
-      color: #24132f;
-      font-weight: bold;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const button = document.createElement("button");
-
-  button.id = "bloom-dev-button";
-  button.textContent = "DEV";
-
-  document.body.appendChild(button);
-
-  const panel = document.createElement("section");
-
-  panel.id = "bloom-dev-panel";
-  panel.hidden = true;
-
-  panel.innerHTML = `
-    <div class="dev-inner">
-      <h2>BLOOM DEVELOPER</h2>
-
-      <p>
-        ✓ Sınırsız BP<br>
-        ✓ Sınırsız ipucu<br>
-        ✓ Sınırsız görsel<br>
-        ✓ 250 bölüme erişim<br>
-        ✓ Normal kayıtlar korunuyor
-      </p>
-
-      <label for="dev-level">
-        Test edilecek bölüm
-      </label>
-
-      <input id="dev-level"
-        type="number"
-        min="1"
-        max="250"
-        value="1">
-
-      <button id="dev-start">
-        BÖLÜMÜ BAŞLAT
-      </button>
-
-      <button id="dev-restart">
-        BÖLÜMÜ SIFIRLA
-      </button>
-
-      <button id="dev-close">
-        PANELİ KAPAT
-      </button>
-
-      <button id="dev-exit">
-        TEST MODUNDAN ÇIK
-      </button>
-    </div>
-  `;
-
-  document.body.appendChild(panel);
-
-  // İlk yayın sınırını sadece web testinde kaldır.
-  // Orijinal motoru koruyarak test bölümü yükle.
-
-  start = async function(n) {
-
-    if (!Number.isInteger(n) ||
-        n < 1 || n > 250) return;
-
-    const currentSession = ++session;
-
-    level = n;
-    size = gridSize(n);
-
-    ready = false;
-    finished = false;
-    dragging = false;
-    selected = null;
-
-    state.points = 999999;
-
-    $("home").hidden = true;
-    $("game").hidden = false;
-    $("success-modal").hidden = true;
-    $("art-modal").hidden = true;
-
-    clearTimeout(previewTimer);
-
-    $("level").textContent = number(n);
-    $("boss-indicator").hidden = !isBoss(n);
-
-    $("board").innerHTML = "";
-    $("next").hidden = true;
-    $("hint").disabled = true;
-    $("preview").disabled = true;
-
-    notify("Test eseri yükleniyor...");
-
-    window.scrollTo(0, 0);
-
-    try {
-
-      const loaded = await loadImage(imagePath(n));
-
-      if (currentSession !== session) return;
-
-      source = loaded;
-
-    } catch (e) {
-
-      if (currentSession !== session) return;
-
-      notify("Bu bölümün görseli henüz yüklenmedi.");
-      return;
-    }
-
-    const saved = state.puzzles[n];
-
-    order = Array.isArray(saved) &&
-      saved.length === size * size
-      ? saved.slice()
-      : shuffle(size * size);
-
-    ready = true;
-
-    $("hint").disabled = false;
-    $("preview").disabled = false;
-
-    renderPuzzle();
-
-    state.puzzles[n] = order.slice();
-
-    save();
-
-    notify("Geliştirici modu aktif.");
-  };
-
-  renderHome = function() {
-    originalRenderHome();
-    save();
-  };
-
-  const oldHint = $("hint").onclick;
-  const oldPreview = $("preview").onclick;
-
-  $("hint").onclick = function() {
-    state.points = 999999;
-    oldHint();
-    save();
-  };
-
-  $("preview").onclick = function() {
-    state.points = 999999;
-    oldPreview();
-    save();
-  };
-
-  function devNext() {
-    if (level < 250) start(level + 1);
-    else home();
-  }
-
-  $("next").onclick = devNext;
-  $("success-next").onclick = devNext;
-
-  const devComplete = checkComplete;
-
-  checkComplete = function() {
-    devComplete();
-
-    if (finished) {
-      $("success-next").hidden = level >= 250;
-    }
-  };
-
-  button.onclick = () => {
-    $("dev-level").value = level;
-    panel.hidden = false;
-  };
-
-  $("dev-close").onclick = () => {
-    panel.hidden = true;
-  };
-
-  $("dev-start").onclick = () => {
-
-    const n = Number($("dev-level").value);
-
-    if (!Number.isInteger(n) ||
-        n < 1 || n > 250) return;
-
-    panel.hidden = true;
-    start(n);
-  };
-
-  $("dev-restart").onclick = () => {
-
-    const n = Number($("dev-level").value);
-
-    if (!Number.isInteger(n) ||
-        n < 1 || n > 250) return;
-
-    delete state.puzzles[n];
-
-    panel.hidden = true;
-    start(n);
-  };
-
-  $("dev-exit").onclick = () => {
-
-    const url = new URL(location.href);
-
-    url.searchParams.delete("developer");
-
-    location.replace(url.href);
-  };
-
-  map = 1;
-
-  renderHome();
-  save();
-
-})();
 // BLOOM — iOS Audio & Touch Recovery
 
 (function installLifecycleRecovery() {
@@ -2544,7 +1718,7 @@ renderHome();
 
   start = async function(n) {
 
-    const saved = state.puzzles[n];
+    const saved = state.puzzles[puzzleKey(n)];
 
     const count = gridSize(n) ** 2;
 
@@ -2621,7 +1795,7 @@ renderHome();
 
     // 3 saniye ücretsiz tam görsel.
 
-    await wait(3000);
+    await wait(1500);
 
     if (!active()) {
       cleanup();
@@ -2675,7 +1849,7 @@ renderHome();
 
       });
 
-    await wait(1050);
+    await wait(500);
 
     if (!active()) {
       cleanup();
@@ -2690,12 +1864,11 @@ renderHome();
 
     renderPuzzle();
 
-    state.puzzles[level] = order.slice();
+    state.puzzles[puzzleKey(level)] = order.slice();
 
     ready = true;
 
-    $("hint").disabled = false;
-    $("preview").disabled = false;
+    refreshHelp();
 
     save();
 
@@ -2811,198 +1984,8 @@ renderHome();
 
   document.head.appendChild(style);
 
-  function wait(ms) {
-    return new Promise(resolve => {
-      setTimeout(resolve, ms);
-    });
-  }
-
-  function moveTile(tile, position) {
-
-    tile.style.left =
-      position % size * 100 / size + "%";
-
-    tile.style.top =
-      Math.floor(position / size) *
-      100 / size + "%";
-
-  }
-
-  $("hint").onclick = async function() {
-
-    if (!ready || finished ||
-        dragging || hintActive) return;
-
-    if (!developerMode &&
-        state.points < HINT_COST) {
-
-      notify("İpucu için 75 BP gerekiyor.");
-      return;
-
-    }
-
-    const target = order.findIndex(
-      (piece, position) => piece !== position
-    );
-
-    if (target === -1) return;
-
-    const from = order.indexOf(target);
-
-    if (from === -1) return;
-
-    const currentSession = session;
-
-    const board = $("board");
-
-    hintActive = true;
-    ready = false;
-    selected = null;
-
-    renderPuzzle();
-
-    $("hint").disabled = true;
-    $("preview").disabled = true;
-
-    board.classList.add("bloom-hint-active");
-
-    const sourceTile = tiles[from];
-    const targetTile = tiles[target];
-
-    function active() {
-      return session === currentSession &&
-        !$("game").hidden;
-    }
-
-    try {
-
-      // 1. Aranan parçayı göster.
-
-      sourceTile.classList.add("hint-source");
-
-      notify("Aradığın parça burada...");
-
-      bloomTone(659.25, .35, .045);
-
-      await wait(800);
-
-      if (!active()) return;
-
-      // 2. Doğru konumu aydınlat.
-
-      targetTile.classList.add("hint-target");
-
-      notify("Parçanın doğru konumu...");
-
-      bloomTone(783.99, .35, .035);
-
-      await wait(500);
-
-      if (!active()) return;
-
-      // 3. İki parçayı yavaşça yer değiştir.
-
-      sourceTile.classList.add("hint-moving");
-      targetTile.classList.add("hint-moving");
-
-      board.getBoundingClientRect();
-
-      moveTile(sourceTile, target);
-      moveTile(targetTile, from);
-
-      notify("Parça doğru yerine taşınıyor...");
-
-      await wait(850);
-
-      if (!active()) return;
-
-      // 4. Hamleyi kaydet ve BP düş.
-
-      if (!developerMode) {
-        state.points -= HINT_COST;
-      }
-
-      [order[from], order[target]] =
-        [order[target], order[from]];
-
-      state.puzzles[level] = order.slice();
-
-      save();
-      renderPuzzle();
-
-      tiles[target].classList.add(
-        "hint-arrived"
-      );
-
-      notify("Doğru konum bulundu!");
-
-      bloomSound("correct");
-
-      await wait(1000);
-
-      if (!active()) return;
-
-      tiles[target].classList.remove(
-        "hint-arrived"
-      );
-
-      ready = true;
-
-      if (order.every((v, i) => v === i)) {
-
-        checkComplete();
-
-      } else {
-
-        notify(
-          "Parçaları sürükleyerek yer değiştir."
-        );
-
-      }
-
-    } finally {
-
-      hintActive = false;
-
-      if (active()) {
-
-        board.classList.remove(
-          "bloom-hint-active"
-        );
-
-        if (!finished) {
-
-          ready = true;
-
-          $("hint").disabled = false;
-          $("preview").disabled = false;
-
-        }
-
-      }
-
-    }
-
-  };
-
-  const previousHome = home;
-
-  home = function() {
-
-    hintActive = false;
-
-    $("board").classList.remove(
-      "bloom-hint-active"
-    );
-
-    previousHome();
-
-  };
-
-  $("back").onclick = home;
-  $("success-home").onclick = home;
-
 })();
+
 // BLOOM — Economy & Animation Update
 
 (function updateBloomExperience() {
@@ -3020,27 +2003,18 @@ renderHome();
 
     if (!ready || finished || dragging) return;
 
-    if (!developerMode && state.points < COST) {
-      notify("Görsele bakmak için 50 BP gerekiyor.");
-      return;
-    }
-
-    if (!developerMode) {
-      state.points -= COST;
-    }
+    
 
     save();
     bloomSound("hint");
 
     $("art-image").src = source;
-    $("art-title").textContent = "5 saniyelik önizleme";
+    $("art-title").textContent = "Görsel önizleme";
     $("art-modal").hidden = false;
 
     clearTimeout(previewTimer);
 
-    previewTimer = setTimeout(() => {
-      $("art-modal").hidden = true;
-    }, 5000);
+    
 
   };
 
@@ -3056,10 +2030,7 @@ renderHome();
     if (!ready || finished ||
         dragging || hintRunning) return;
 
-    if (!developerMode && state.points < COST) {
-      notify("İpucu için 50 BP gerekiyor.");
-      return;
-    }
+    if (!remainingHints()) return;
 
     const target = order.findIndex(
       (piece, position) => piece !== position
@@ -3135,14 +2106,12 @@ renderHome();
       await wait(850);
       if (!active()) return;
 
-      if (!developerMode) {
-        state.points -= COST;
-      }
+      state.hints[puzzleKey(level)] = (state.hints[puzzleKey(level)] || 0) + 1;
 
       [order[from], order[target]] =
         [order[target], order[from]];
 
-      state.puzzles[level] = order.slice();
+      state.puzzles[puzzleKey(level)] = order.slice();
 
       save();
       renderPuzzle();
@@ -3153,6 +2122,7 @@ renderHome();
 
       bloomSound("correct");
 
+      if (order.every((v,i) => v === i)) { ready = true; checkComplete(); return; }
       await wait(1000);
       if (!active()) return;
 
@@ -3176,8 +2146,7 @@ renderHome();
 
         if (!finished) {
           ready = true;
-          $("hint").disabled = false;
-          $("preview").disabled = false;
+          refreshHelp();
         }
 
       }
@@ -3207,682 +2176,8 @@ renderHome();
 
   document.head.appendChild(style);
 
-  const originalStart = start;
-
-  start = function(n) {
-
-    const originalTimeout = window.setTimeout;
-
-    window.setTimeout = function(fn, delay, ...args) {
-
-      if (delay === 3000) delay = 1500;
-      if (delay === 1050) delay = 500;
-
-      return originalTimeout.call(
-        window, fn, delay, ...args
-      );
-
-    };
-
-    let result;
-
-    try {
-
-      result = originalStart(n);
-
-    } catch (error) {
-
-      window.setTimeout = originalTimeout;
-      throw error;
-
-    }
-
-    return Promise.resolve(result).finally(() => {
-
-      window.setTimeout = originalTimeout;
-
-    });
-
-  };
-
-  // MARKET PAKETLERINI GUNCELLE
-
-  const hintCounts = [5, 15, 40, 100];
-
-  document.querySelectorAll(
-    ".store-product-info small"
-  ).forEach((element, i) => {
-
-    if (i < hintCounts.length) {
-      element.textContent =
-        hintCounts[i] + " ipucu hakkı";
-    }
-
-  });
-
-  // BUTON UCRETLERINI GUNCELLE
-
-  ["hint", "preview"].forEach(id => {
-
-    const button = $(id);
-
-    if (!button) return;
-
-    const walker = document.createTreeWalker(
-      button, NodeFilter.SHOW_TEXT
-    );
-
-    let node;
-
-    while ((node = walker.nextNode())) {
-
-      node.nodeValue = node.nodeValue.replace(
-        /\b(10|25|75)(?=\s*BP\b)/gi,
-        "50"
-      );
-
-    }
-
-  });
-
 })();
-// BLOOM — Premium Welcome Menu
 
-(function installWelcomeMenu() {
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #bloom-welcome {
-      z-index: 9999;
-    }
-
-    #bloom-store {
-      z-index: 11000 !important;
-      box-sizing: border-box;
-    }
-
-    .welcome-menu {
-      position: absolute;
-      top: 88%;
-      left: 7%;
-      width: 86%;
-      display: grid;
-      grid-template-columns: 1fr 1.5fr;
-      gap: 8px;
-      z-index: 20;
-    }
-
-    .welcome-menu button {
-      min-height: 40px;
-      padding: 10px 4px;
-      border-radius: 12px;
-      font-family: Georgia, serif;
-      font-size: clamp(10px, 2.8vw, 14px);
-      font-weight: bold;
-      letter-spacing: .4px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    #welcome-market {
-      color: #ffe1a6;
-      border: 1.5px solid #eac27e;
-      background: linear-gradient(
-        145deg,
-        #763b8c,
-        #32133f
-      );
-      box-shadow:
-        inset 0 1px 2px #ffffff33,
-        0 4px 12px #0008;
-    }
-
-    #welcome-premium {
-      color: #39203a;
-      border: 1.5px solid #fff0b5;
-      background: linear-gradient(
-        145deg,
-        #fff0b5,
-        #e1b15d,
-        #ba8036
-      );
-      box-shadow:
-        inset 0 1px 3px #ffffff99,
-        0 0 15px #ffce6555,
-        0 4px 12px #0008;
-    }
-
-    .welcome-menu button:active {
-      transform: scale(.97);
-      filter: brightness(1.15);
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const art = $("welcome-art");
-
-  if (!art) return;
-
-  const menu = document.createElement("div");
-
-  menu.className = "welcome-menu";
-
-  menu.innerHTML = `
-    <button id="welcome-market">
-      ✦ MARKET
-    </button>
-
-    <button id="welcome-premium">
-      REKLAMSIZ OYNA
-    </button>
-  `;
-
-  art.appendChild(menu);
-
-  function openWelcomeStore(premium) {
-
-    initBloomAudio();
-    startBloomMusic();
-
-    const store = $("bloom-store");
-
-    if (!store) return;
-
-    const balance = $("store-bp");
-
-    if (balance) {
-      balance.textContent =
-        state.points.toLocaleString("tr-TR") + " BP";
-    }
-
-    $("store-status").textContent =
-      "Mağaza ön izleme sürümü. " +
-      "Ödeme sistemi henüz aktif değil.";
-
-    store.hidden = false;
-    store.scrollTop = 0;
-
-    if (premium) {
-
-      requestAnimationFrame(() => {
-
-        const section = store.querySelector(
-          ".store-premium"
-        );
-
-        if (section) {
-          section.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
-          });
-        }
-
-      });
-
-    }
-
-  }
-
-  $("welcome-market").onclick = () => {
-    openWelcomeStore(false);
-  };
-
-  $("welcome-premium").onclick = () => {
-    openWelcomeStore(true);
-  };
-
-})();
-// BLOOM — Luxury Market V2
-
-(function installLuxuryMarket() {
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #bloom-store {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 !important;
-      background: #190d24 !important;
-      overflow: hidden;
-      z-index: 12000 !important;
-    }
-
-    #bloom-store[hidden] {
-      display: none !important;
-    }
-
-    #luxury-market-art {
-      position: relative;
-      width: min(100vw, 66.6667dvh);
-      aspect-ratio: 1024 / 1536;
-      flex-shrink: 0;
-      background: url("market.jpg")
-        center / 100% 100% no-repeat;
-    }
-
-    .luxury-market-button {
-      position: absolute;
-      padding: 0;
-      border: none;
-      border-radius: 18px;
-      background: transparent;
-      cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .luxury-market-button:active {
-      background: #ffffff22;
-      box-shadow: 0 0 20px #ffcf7088;
-    }
-
-    #luxury-market-status {
-      position: absolute;
-      bottom: 3%;
-      left: 8%;
-      width: 84%;
-      padding: 12px;
-      box-sizing: border-box;
-      border: 1px solid #e8c17c;
-      border-radius: 12px;
-      background: #21102fee;
-      color: #ffe0a4;
-      font-size: 12px;
-      text-align: center;
-      z-index: 30;
-    }
-
-    #luxury-market-status[hidden] {
-      display: none;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const store = $("bloom-store");
-
-  if (!store) return;
-
-  store.innerHTML = `
-    <div id="luxury-market-art">
-
-      <button
-        class="luxury-market-button"
-        id="store-close"
-        aria-label="Market'i kapat"
-        style="left:87%;top:1%;width:12%;height:8%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="premium"
-        aria-label="BLOOM Premium"
-        style="left:48%;top:37%;width:37%;height:7%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="no_ads"
-        aria-label="Reklamsız oyun"
-        style="left:27%;top:55.5%;width:21%;height:5.5%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="unlimited_preview"
-        aria-label="Sınırsız görsel"
-        style="left:73%;top:55.5%;width:21%;height:5.5%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="bp250"
-        aria-label="250 BP"
-        style="left:5%;top:68%;width:21%;height:18%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="bp750"
-        aria-label="750 BP"
-        style="left:28%;top:68%;width:21%;height:18%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="bp2000"
-        aria-label="2000 BP"
-        style="left:51%;top:68%;width:21%;height:18%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        data-product="bp5000"
-        aria-label="5000 BP"
-        style="left:74%;top:68%;width:21%;height:18%">
-      </button>
-
-      <button
-        class="luxury-market-button"
-        id="luxury-restore"
-        aria-label="Satın alımları geri yükle"
-        style="left:29%;top:87%;width:43%;height:6%">
-      </button>
-
-      <div id="luxury-market-status"
-        role="status" hidden>
-      </div>
-
-      <span id="store-bp" hidden></span>
-      <span id="store-status" hidden></span>
-
-    </div>
-  `;
-
-  let statusTimer;
-
-  function marketMessage(message) {
-
-    const status = $("luxury-market-status");
-
-    clearTimeout(statusTimer);
-
-    status.textContent = message;
-    status.hidden = false;
-
-    setTimeout(() => {
-      status.hidden = true;
-    }, 3000);
-
-  }
-
-  function openMarket() {
-
-    initBloomAudio();
-    startBloomMusic();
-
-    $("luxury-market-status").hidden = true;
-
-    store.hidden = false;
-
-  }
-
-  $("store-close").onclick = () => {
-
-    store.hidden = true;
-
-    $("luxury-market-status").hidden = true;
-
-  };
-
-  store.querySelectorAll(
-    "[data-product]"
-  ).forEach(button => {
-
-    button.onclick = () => {
-
-      marketMessage(
-        "Satın alma sistemi yakında aktif olacak."
-      );
-
-    };
-
-  });
-
-  $("luxury-restore").onclick = () => {
-
-    marketMessage(
-      "Satın alma sistemi henüz aktif değil."
-    );
-
-  };
-
-  document.querySelectorAll(
-    ".bloom-store-plus"
-  ).forEach(button => {
-
-    button.onclick = event => {
-
-      event.stopPropagation();
-
-      openMarket();
-
-    };
-
-  });
-
-  if ($("welcome-market")) {
-    $("welcome-market").onclick = openMarket;
-  }
-
-  if ($("welcome-premium")) {
-    $("welcome-premium").onclick = openMarket;
-  }
-
-})();
-// BLOOM — Rewarded Video Button
-
-(function installRewardedVideo() {
-
-  const REWARD_BP = 250;
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    #bloom-reward-video {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 37px;
-      height: 37px;
-      padding: 3px;
-      margin-left: 6px;
-      vertical-align: middle;
-      border: 1px solid #e8c17c;
-      border-radius: 9px;
-      background: linear-gradient(
-        145deg,#633478,#2c153b
-      );
-      color: #ffdc91;
-      box-shadow:
-        inset 0 1px 2px #ffffff33,
-        0 0 8px #e8c17c33;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    #bloom-reward-video svg {
-      width: 19px;
-      height: 19px;
-      flex-shrink: 0;
-    }
-
-    #bloom-reward-video span {
-      font-size: 9px;
-      font-weight: bold;
-      line-height: 11px;
-    }
-
-    #bloom-reward-video:active {
-      transform: scale(.94);
-      filter: brightness(1.2);
-    }
-
-    #bloom-reward-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 12500;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 25px;
-      background: #100819cc;
-    }
-
-    #bloom-reward-modal[hidden] {
-      display: none !important;
-    }
-
-    .bloom-reward-panel {
-      width: 100%;
-      max-width: 340px;
-      box-sizing: border-box;
-      padding: 28px 22px;
-      border: 1.5px solid #e8c17c;
-      border-radius: 24px;
-      text-align: center;
-      background: radial-gradient(
-        ellipse at top,#673577,#21102f
-      );
-      color: #fff0dc;
-      box-shadow: 0 0 35px #e8c17c33;
-    }
-
-    .bloom-reward-panel h2 {
-      font-family: Georgia,serif;
-      color: #ffdc91;
-      font-size: 24px;
-    }
-
-    .bloom-reward-amount {
-      font-family: Georgia,serif;
-      font-size: 48px;
-      color: #ffdc91;
-      text-shadow: 0 0 15px #ffc65a55;
-    }
-
-    .bloom-reward-panel p {
-      font-size: 14px;
-      line-height: 1.6;
-      color: #e5d0eb;
-    }
-
-    #bloom-watch-ad {
-      width: 100%;
-      padding: 15px;
-      margin-top: 12px;
-      border: 1px solid #fff0b5;
-      border-radius: 12px;
-      background: linear-gradient(
-        145deg,#fff0b5,#c18b42
-      );
-      color: #32183c;
-      font-weight: bold;
-    }
-
-    #bloom-reward-close {
-      margin-top: 16px;
-      padding: 10px;
-      border: none;
-      background: transparent;
-      color: #dbc3e4;
-    }
-
-    #bloom-reward-status {
-      font-size: 12px;
-      color: #ffdc91;
-      margin-top: 12px;
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const balance = $("game-points");
-
-  if (!balance) return;
-
-  const button = document.createElement("button");
-
-  button.id = "bloom-reward-video";
-
-  button.setAttribute(
-    "aria-label",
-    "Reklam izle 250 BP kazan"
-  );
-
-  button.innerHTML = `
-    <svg viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6">
-      <rect x="3" y="5"
-        width="18" height="14" rx="3"/>
-      <path d="M10 9 L16 12 L10 15 Z"
-        fill="currentColor" stroke="none"/>
-    </svg>
-    <span>+250</span>
-  `;
-
-  const plus = balance.parentElement
-    .querySelector(".bloom-store-plus");
-
-  (plus || balance).insertAdjacentElement(
-    "afterend", button
-  );
-
-  const modal = document.createElement("section");
-
-  modal.id = "bloom-reward-modal";
-  modal.hidden = true;
-
-  modal.innerHTML = `
-    <div class="bloom-reward-panel">
-
-      <h2>ÜCRETSİZ BP</h2>
-
-      <div class="bloom-reward-amount">
-        +${REWARD_BP} BP
-      </div>
-
-      <p>
-        Kısa bir reklam izle,<br>
-        keşfine kaldığın yerden devam et.
-      </p>
-
-      <button id="bloom-watch-ad">
-        REKLAM İZLE
-      </button>
-
-      <div id="bloom-reward-status"></div>
-
-      <button id="bloom-reward-close">
-        Şimdi değil
-      </button>
-
-    </div>
-  `;
-
-  document.body.appendChild(modal);
-
-  button.onclick = event => {
-
-    event.stopPropagation();
-
-    $("bloom-reward-status").textContent = "";
-
-    modal.hidden = false;
-
-  };
-
-  $("bloom-reward-close").onclick = () => {
-
-    modal.hidden = true;
-
-  };
-
-  $("bloom-watch-ad").onclick = () => {
-
-    $("bloom-reward-status").textContent =
-      "Ödüllü reklam sistemi yakında aktif olacak.";
-
-  };
-
-})();
 // BLOOM — Royal Collections V3
 
 (function installRoyalCollections() {
@@ -4462,307 +2757,6 @@ renderHome();
   `;
 
   document.head.appendChild(style);
-
-})();
-// BLOOM — Insufficient BP Panel
-
-(function installInsufficientBP() {
-
-  const COST = 50;
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-
-    #bloom-low-bp {
-      position: fixed;
-      inset: 0;
-      z-index: 12600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: #100619cc;
-      backdrop-filter: blur(8px);
-    }
-
-    #bloom-low-bp[hidden] {
-      display: none !important;
-    }
-
-    .low-bp-panel {
-      width: 100%;
-      max-width: 350px;
-      padding: 26px 20px;
-      border: 1.5px solid #edc47f;
-      border-radius: 25px;
-      background: radial-gradient(
-        ellipse at top,
-        #68304f,
-        #32143f 45%,
-        #1b0b25
-      );
-      color: #fff0dc;
-      text-align: center;
-      box-shadow:
-        0 0 30px #e8bd7c33,
-        0 20px 50px #0008;
-    }
-
-    .low-bp-gem {
-      width: 62px;
-      height: 62px;
-      margin: 0 auto 15px;
-      filter: drop-shadow(
-        0 0 12px #ffc86c88
-      );
-    }
-
-    .low-bp-panel h2 {
-      font-family: Georgia,serif;
-      font-size: 25px;
-      font-weight: 400;
-      color: #ffe0a2;
-      margin-bottom: 12px;
-    }
-
-    .low-bp-panel p {
-      color: #e2cbe6;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .low-bp-balance {
-      margin: 20px 0;
-      padding: 14px;
-      border: 1px solid #d9ae6966;
-      border-radius: 14px;
-      background: #17091e88;
-    }
-
-    .low-bp-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 0;
-      font-size: 13px;
-      color: #e4cce7;
-    }
-
-    .low-bp-row strong {
-      color: #ffdda0;
-      font-size: 16px;
-    }
-
-    #low-bp-ad,
-    #low-bp-market {
-      width: 100%;
-      min-height: 48px;
-      margin-bottom: 10px;
-      border-radius: 13px;
-      font-size: 13px;
-      font-weight: bold;
-      letter-spacing: .3px;
-    }
-
-    #low-bp-ad {
-      color: #35152d;
-      border: 1.5px solid #fff0b5;
-      background: linear-gradient(
-        155deg,
-        #fff0b5,
-        #e5bd79,
-        #bc843a
-      );
-      box-shadow: 0 0 14px #e8bd7c33;
-    }
-
-    #low-bp-market {
-      color: #ffe1a6;
-      border: 1px solid #e8bd7c;
-      background: linear-gradient(
-        155deg,
-        #923ca0,
-        #541362,
-        #30103c
-      );
-    }
-
-    #low-bp-close {
-      width: 100%;
-      min-height: 40px;
-      background: transparent;
-      color: #d7bddd;
-      font-size: 13px;
-    }
-
-  `;
-
-  document.head.appendChild(style);
-
-  const modal = document.createElement("section");
-
-  modal.id = "bloom-low-bp";
-  modal.hidden = true;
-
-  modal.setAttribute("role","dialog");
-  modal.setAttribute("aria-modal","true");
-  modal.setAttribute(
-    "aria-label",
-    "Yetersiz BP"
-  );
-
-  modal.innerHTML = `
-
-    <div class="low-bp-panel">
-
-      <svg class="low-bp-gem"
-        viewBox="0 0 64 64">
-
-        <polygon
-          points="32,3 60,30 32,61 4,30"
-          fill="#dca64e"
-          stroke="#ffe8b0"
-          stroke-width="2"/>
-
-        <polygon
-          points="32,3 32,30 4,30"
-          fill="#fff0ba"/>
-
-        <polygon
-          points="32,3 60,30 32,30"
-          fill="#edc478"/>
-
-        <polygon
-          points="32,30 60,30 32,61"
-          fill="#b7792d"/>
-
-        <polygon
-          points="4,30 32,30 32,61"
-          fill="#e9b968"/>
-
-      </svg>
-
-      <h2>Keşfin Yarım Kalmasın</h2>
-
-      <p>
-        Bu yardım için yeterli BP'n
-        bulunmuyor.
-      </p>
-
-      <div class="low-bp-balance">
-
-        <div class="low-bp-row">
-          <span>Mevcut bakiye</span>
-          <strong id="low-bp-current">
-            0 BP
-          </strong>
-        </div>
-
-        <div class="low-bp-row">
-          <span>Gerekli bakiye</span>
-          <strong>50 BP</strong>
-        </div>
-
-      </div>
-
-      <button id="low-bp-ad">
-        REKLAM İZLE · +250 BP
-      </button>
-
-      <button id="low-bp-market">
-        MARKET'E GİT
-      </button>
-
-      <button id="low-bp-close">
-        Yardımsız devam et
-      </button>
-
-    </div>
-
-  `;
-
-  document.body.appendChild(modal);
-
-  function openLowBP() {
-
-    $("low-bp-current").textContent =
-      state.points.toLocaleString("tr-TR")
-      + " BP";
-
-    modal.hidden = false;
-
-  }
-
-  ["hint","preview"].forEach(id => {
-
-    const button = $(id);
-
-    if (!button) return;
-
-    button.addEventListener(
-      "click",
-      event => {
-
-        const developer =
-          location.hostname === "gncsmn.github.io"
-          && new URLSearchParams(
-            location.search
-          ).get("developer") === "1";
-
-        if (developer) return;
-
-        if (state.points < COST) {
-
-          event.preventDefault();
-          event.stopImmediatePropagation();
-
-          openLowBP();
-
-        }
-
-      },
-      true
-    );
-
-  });
-
-  $("low-bp-close").onclick = () => {
-
-    modal.hidden = true;
-
-  };
-
-  $("low-bp-ad").onclick = () => {
-
-    const rewardButton =
-      $("bloom-reward-video");
-
-    if (rewardButton) {
-
-      modal.hidden = true;
-      rewardButton.click();
-
-    }
-
-  };
-
-  $("low-bp-market").onclick = () => {
-
-    const storeButton =
-      document.querySelector(
-        ".bloom-store-plus"
-      );
-
-    if (storeButton) {
-
-      modal.hidden = true;
-      storeButton.click();
-
-    }
-
-  };
 
 })();
 // BLOOM — Royal Achievements
@@ -6090,14 +4084,12 @@ renderHome();
       </div>
 
       <div class="bloom-settings-label">
-        PREMIUM VE DESTEK
+        DESTEK VE BİLGİ
       </div>
 
       <div class="bloom-settings-group">
 
         ${[
-          ["premium","♛","BLOOM Premium"],
-          ["restore","↻","Satın Alımları Geri Yükle"],
           ["privacy","◇","Gizlilik Politikası"],
           ["terms","▤","Kullanım Koşulları"],
           ["contact","✉","Bize Ulaşın"]
@@ -6815,4 +4807,26 @@ renderHome();
 
   }
 
+})();
+
+// BLOOM — Difficulty selection and stars
+(function installDifficultySelection(){
+ const launch = start;
+ const style = document.createElement("style");
+ style.textContent = `#bloom-difficulty{position:fixed;inset:0;z-index:13000;background:#190b22ee;display:grid;place-items:center;padding:16px;overflow:auto}#bloom-difficulty[hidden]{display:none!important}.difficulty-inner{width:min(100%,420px);max-height:100%;overflow:auto;padding:18px;border:1px solid #e8c17e;border-radius:22px;background:linear-gradient(145deg,#48204e,#21102a);color:#ffe2ae;text-align:center}.difficulty-inner h2{font:italic 28px Georgia;margin:10px 0}.difficulty-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.difficulty-options button,.difficulty-close{border:1px solid #c69c64;border-radius:14px;background:#51245c;color:#ffe2ae;padding:14px;font-size:16px}.difficulty-options small{display:block;margin-top:6px}.difficulty-close{margin-top:12px;width:100%}.bloom-stars{position:absolute;bottom:3px;left:0;right:0;text-align:center;color:#ffda91;background:#210d29bb;font-size:12px;pointer-events:none}.level-card .card-overlay{padding-bottom:20px!important}`;
+ document.head.append(style);
+ const panel=document.createElement("section");panel.id="bloom-difficulty";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Zorluğunu seç");document.body.append(panel);
+ start=function(n){
+  if(!Number.isInteger(n)||n<1||n>250||n>state.unlocked)return;
+  panel.innerHTML=`<div class="difficulty-inner"><h2>Zorluğunu Seç</h2><p>Bölüm ${number(n)} · ${artName(n)}</p><div class="difficulty-options">${difficulties.map((k,i)=>`<button data-size="${k}">${k*k} Parça<small>${["Rahatlatıcı","Klasik","Usta","Uzman"][i]}</small><small>${state.stars[puzzleKey(n,k)]?"★ Tamamlandı":state.puzzles[puzzleKey(n,k)]?"Devam et":"☆"}</small></button>`).join("")}</div><p>∞ Görsel önizleme · 2 ipucu</p><button class="difficulty-close">Vazgeç</button></div>`;
+  panel.hidden=false;
+  panel.querySelector(".difficulty-close").onclick=()=>{panel.hidden=true;};
+  panel.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{panel.hidden=true;chosenSize=Number(b.dataset.size);launch(n);});
+ };
+ const previousRender=renderHome;
+ renderHome=function(){previousRender();Array.from($("level-grid").children).forEach((card,i)=>{if(card.disabled)return;const n=(map-1)*50+i+1;const stars=document.createElement("span");stars.className="bloom-stars";stars.textContent=difficulties.map(k=>state.stars[puzzleKey(n,k)]?"★":"☆").join(" ");card.append(stars);});};
+ $("next").onclick=nextLevel;$("success-next").onclick=nextLevel;
+ // Keep the same settings panel accessible from gameplay.
+ $("game-settings").onclick=()=>{const p=$("bloom-settings");if(p){p.hidden=false;p.scrollTop=0;}};
+ refreshHelp();renderHome();
 })();
