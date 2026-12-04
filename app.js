@@ -5267,3 +5267,214 @@ renderHome();
   document.head.appendChild(style);
 
 })();
+// BLOOM — Royal Garden Achievements
+
+(function installRoyalGarden() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #home #bloom-achievements {
+
+      position: relative;
+      isolation: isolate;
+      padding: 20px 12px 18px !important;
+      border-radius: 0;
+
+      background:
+        linear-gradient(
+          90deg,
+          #210d2922,
+          #210d29bb 18%,
+          #210d29dd 50%,
+          #210d29bb 82%,
+          #210d2922
+        ),
+        url("bloom-background.jpg")
+        center center / cover no-repeat
+        !important;
+
+    }
+
+    #bloom-achievements::before {
+
+      content: "❧  Başarılar  ❧";
+      display: block;
+      text-align: center;
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-size: clamp(26px,8vw,40px);
+      color: #ffe0a0;
+      text-shadow:
+        0 2px 5px #18091f,
+        0 0 15px #ffc66a55;
+      margin: 0 0 7px;
+
+    }
+
+    #bloom-achievements h1 {
+      display: none !important;
+    }
+
+    #bloom-achievements
+    .royal-ach-subtitle {
+
+      display: none !important;
+
+    }
+
+    .royal-ach-progress::before {
+
+      content: "Her keşif, yeni bir zafer.";
+      display: block;
+      text-align: center;
+      font-family: Georgia,serif;
+      font-style: italic;
+      font-size: 13px;
+      color: #efd5b4;
+      margin-bottom: 13px;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-progress {
+
+      padding: 13px !important;
+      margin-bottom: 14px !important;
+
+      background: linear-gradient(
+        145deg,
+        #65304fee,
+        #32132ff5,
+        #210d29f5
+      ) !important;
+
+      border: 1.5px solid #ffda91 !important;
+
+      box-shadow:
+        0 0 14px #ffc66a33,
+        inset 0 1px 4px #ffe0a244
+        !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-grid {
+
+      gap: 8px !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-card {
+
+      padding: 6px 4px 10px !important;
+      border-radius: 17px !important;
+
+      background: radial-gradient(
+        ellipse at top,
+        #67304ef5,
+        #35142ff5 55%,
+        #230e2df5
+      ) !important;
+
+      border: 1.5px solid #dfb16e !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-medal {
+
+      width: 94% !important;
+      margin: 0 auto !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-status {
+
+      position: absolute !important;
+      top: 43%;
+      right: 7px;
+      margin: 0 !important;
+      width: 22px !important;
+      height: 22px !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-card h3 {
+
+      min-height: 32px !important;
+      margin: 5px 0 !important;
+      font-size: clamp(
+        12px,3.5vw,17px
+      ) !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-card p {
+
+      margin: 0 !important;
+      font-size: 11px !important;
+
+    }
+
+    #bloom-achievements
+    .royal-ach-card.earned {
+
+      border-color: #ffe3a4 !important;
+
+      animation:
+        bloomMedalGlow 3s ease-in-out
+        infinite;
+
+    }
+
+    @keyframes bloomMedalGlow {
+
+      0%,100% {
+
+        box-shadow:
+          0 0 8px #ffc66a44,
+          inset 0 0 8px #ffc66a22;
+
+      }
+
+      50% {
+
+        box-shadow:
+          0 0 19px #ffc66a88,
+          inset 0 0 15px #ffc66a44;
+
+      }
+
+    }
+
+    #bloom-achievements
+    .royal-ach-footer {
+
+      margin: 15px 0 0 !important;
+      color: #ffda91 !important;
+      text-shadow: 0 0 10px #ffc66a;
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      #bloom-achievements
+      .royal-ach-card.earned {
+
+        animation: none !important;
+
+      }
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+})();
