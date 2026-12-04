@@ -5088,3 +5088,182 @@ renderHome();
   });
 
 })();
+// BLOOM — Royal Medal Upgrade
+
+(function upgradeRoyalMedals() {
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #bloom-achievements {
+      padding: 16px 8px 24px !important;
+      background:
+        radial-gradient(
+          ellipse at top,
+          #81345b55,
+          transparent 65%
+        );
+    }
+
+    #home #bloom-achievements h1 {
+      display: block !important;
+      visibility: visible !important;
+      position: relative !important;
+      font-family: Georgia,serif;
+      font-size: 36px !important;
+      font-style: italic;
+      text-align: center;
+      color: #ffe0a2;
+      margin: 0 0 8px !important;
+    }
+
+    #bloom-achievements h1::before,
+    #bloom-achievements h1::after {
+      content: "❧";
+      display: inline-block;
+      font-size: 24px;
+      color: #e7b86d;
+      margin: 0 9px;
+    }
+
+    #bloom-achievements h1::after {
+      transform: scaleX(-1);
+    }
+
+    .royal-ach-subtitle {
+      display: block !important;
+      visibility: visible !important;
+      margin-bottom: 18px !important;
+      color: #efd5b4 !important;
+    }
+
+    .royal-ach-progress {
+      border: 1.5px solid #edc47e !important;
+      border-radius: 20px !important;
+      background: linear-gradient(
+        145deg,
+        #65304f,
+        #32132f,
+        #210d29
+      ) !important;
+      box-shadow:
+        inset 0 1px 4px #ffe1a633,
+        0 5px 18px #0005 !important;
+      margin-bottom: 20px !important;
+    }
+
+    .royal-ach-grid {
+      gap: 9px !important;
+    }
+
+    .royal-ach-card {
+      padding: 9px 4px 12px !important;
+      border-radius: 18px !important;
+      border: 1.5px solid #c89c61 !important;
+      background: radial-gradient(
+        ellipse at top,
+        #67304e,
+        #35142f 55%,
+        #230e2d
+      ) !important;
+      box-shadow:
+        inset 0 1px 3px #ffe0a222,
+        0 5px 12px #0006 !important;
+    }
+
+    .royal-ach-medal {
+      width: 100% !important;
+      aspect-ratio: 1 !important;
+      border-radius: 0 !important;
+      background-image:
+        url("bloom-medals.png") !important;
+      background-size: 300% 200% !important;
+      background-repeat: no-repeat !important;
+      filter:
+        saturate(.8)
+        brightness(.85) !important;
+    }
+
+    .royal-ach-card:nth-child(1)
+    .royal-ach-medal {
+      background-position: 0% 0% !important;
+    }
+
+    .royal-ach-card:nth-child(2)
+    .royal-ach-medal {
+      background-position: 50% 0% !important;
+    }
+
+    .royal-ach-card:nth-child(3)
+    .royal-ach-medal {
+      background-position: 100% 0% !important;
+    }
+
+    .royal-ach-card:nth-child(4)
+    .royal-ach-medal {
+      background-position: 0% 100% !important;
+    }
+
+    .royal-ach-card:nth-child(5)
+    .royal-ach-medal {
+      background-position: 50% 100% !important;
+    }
+
+    .royal-ach-card:nth-child(6)
+    .royal-ach-medal {
+      background-position: 100% 100% !important;
+    }
+
+    .royal-ach-card.earned {
+      border-color: #ffe1a0 !important;
+      box-shadow:
+        0 0 17px #ffc66a66,
+        inset 0 0 14px #ffc66a22 !important;
+    }
+
+    .royal-ach-card.earned
+    .royal-ach-medal {
+      filter:
+        brightness(1.1)
+        saturate(1.15)
+        drop-shadow(
+          0 0 7px #ffc66a99
+        ) !important;
+    }
+
+    .royal-ach-card h3 {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(
+        12px,3.6vw,17px
+      ) !important;
+      line-height: 1.15;
+      margin: 7px 0 !important;
+    }
+
+    .royal-ach-card p {
+      font-size: 11px !important;
+      color: #e6cfc5 !important;
+    }
+
+    .royal-ach-status {
+      width: 24px !important;
+      height: 24px !important;
+      border: 1.5px solid #e6bd7b !important;
+      background: #3b193e;
+      font-size: 11px !important;
+    }
+
+    .royal-ach-footer {
+      color: #e7bd7a !important;
+      margin: 20px 0 5px !important;
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+})();
